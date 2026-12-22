@@ -1,5 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Lanches } from '../interfaces/lanches';
 
 @Injectable({
   providedIn: 'root',
@@ -9,7 +11,7 @@ export class LanchesService {
 
   constructor(private http: HttpClient) {}
 
-  getLanches() {
-    return this.http.get(this.apiUrl);
+  getLanches(): Observable<Lanches[]> {
+    return this.http.get<Lanches[]>(this.apiUrl);
   }
 }
