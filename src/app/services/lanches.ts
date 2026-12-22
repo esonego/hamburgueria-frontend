@@ -7,7 +7,7 @@ import { Lanches } from '../interfaces/lanches';
   providedIn: 'root',
 })
 export class LanchesService {
-  private apiUrl = 'http://localhost:8080/api/lanches';
+  private apiUrl = 'http://localhost:8080/lanches';
 
   constructor(private http: HttpClient) {}
 
