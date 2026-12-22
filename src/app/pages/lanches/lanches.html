@@ -1,3 +1,8 @@
+<h2>Cardápio</h2>
+
 @for (lanche of lanches; track lanche.id) {
-  <p>{{ lanche.nome }}</p>
+  <div>
+    <h3>{{ lanche.nome }}</h3>
+    <p>ID: {{ lanche.id }}</p>
+  </div>
 }
