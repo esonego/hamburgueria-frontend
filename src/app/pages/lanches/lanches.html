@@ -1,8 +1,21 @@
-<h2>Cardápio</h2>
+<div class="titulo">
+  <h2>Cardápio</h2>
+</div>
 
-@for (lanche of lanches; track lanche.id) {
-  <div>
-    <h3>{{ lanche.nome }}</h3>
-    <p>ID: {{ lanche.id }}</p>
-  </div>
-}
+<table>
+  <thead>
+  <tr>
+    <th>Nome do lanche</th>
+    <th>ID do lanche</th>
+  </tr>
+  </thead>
+
+  <tbody>
+    @for (lanche of lanches; track lanche.id) {
+      <tr>
+        <td>{{ lanche.nome }}</td>
+        <td>{{ lanche.id }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
