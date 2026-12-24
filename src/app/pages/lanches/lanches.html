@@ -25,6 +25,31 @@
   <div class="modal-conteudo" (click)="$event.stopPropagation()">
     <h3>Novo Lanche</h3>
 
-    <button type="button" (click)="fecharModalProdutos()">Fechar</button>
+    <form [formGroup]="formLanche" (ngSubmit)="cadastrarProduto()">
+      <input
+        type="text"
+        formControlName="nome"
+        placeholder="Nome do produto"
+      />
+      <input
+        type="number"
+        step="0.01"
+        formControlName="precoVenda"
+        placeholder="Preço de venda do produto"
+      />
+      <input
+        type="number"
+        step="0.01"
+        formControlName="precoCusto"
+        placeholder="Preço de custo do produto"
+      />
+
+      <div class="acoes-modal">
+        <button type="button" (click)="fecharModalProdutos()">Fechar</button>
+        <button type="submit" [disabled]="formLanche.invalid">
+          Cadastrar produto
+        </button>
+      </div>
+    </form>
   </div>
 </dialog>
