@@ -1,5 +1,6 @@
 <div class="titulo">
   <h2>Cardápio</h2>
+  <button type="button" (click)="abrirModalProdutos()">+</button>
 </div>
 
 <table>
@@ -19,3 +20,11 @@
     }
   </tbody>
 </table>
+
+<dialog #modalProdutos (click)="fecharModalProdutos()">
+  <div class="modal-conteudo" (click)="$event.stopPropagation()">
+    <h3>Novo Lanche</h3>
+
+    <button type="button" (click)="fecharModalProdutos()">Fechar</button>
+  </div>
+</dialog>

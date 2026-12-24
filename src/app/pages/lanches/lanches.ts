@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { LanchesService } from '../../services/lanches';
 import { Lanches } from '../../interfaces/lanches';
 
@@ -11,6 +11,8 @@ import { Lanches } from '../../interfaces/lanches';
 export class LanchesComponent implements OnInit {
   lanches: Lanches[] = [];
 
+  @ViewChild('modalProdutos') modalProdutos!: ElementRef<HTMLDialogElement>;
+
   constructor(private lanchesService: LanchesService) {}
 
   ngOnInit(): void {
@@ -22,5 +24,13 @@ export class LanchesComponent implements OnInit {
         console.error('Erro ao buscar lanches:', erro);
       },
     });
+  }
+
+  abrirModalProdutos(): void {
+    this.modalProdutos.nativeElement.showModal();
+  }
+
+  fecharModalProdutos(): void {
+    this.modalProdutos.nativeElement.close();
   }
 }
