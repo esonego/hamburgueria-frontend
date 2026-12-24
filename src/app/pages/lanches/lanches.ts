@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LanchesService } from '../../services/lanches';
-import { Lanches } from '../../interfaces/lanches';
+import { Lanches, NovoLanche } from '../../interfaces/lanches';
 
 @Component({
   selector: 'app-lanches',
@@ -52,14 +52,12 @@ export class LanchesComponent implements OnInit {
     const novoLanche = this.formLanche.value;
     console.log('Dados prontos para enviar:', novoLanche);
 
-    /*
-    this.lanchesService.criarLanche(novoLanche).subscribe({
+    this.lanchesService.cadastrarLanche(novoLanche).subscribe({
       next: () => {
         this.carregarLanches();
         this.fecharModalProdutos();
       },
       error: (erro) => console.error('Erro ao cadastrar:', erro),
     });
-    */
   }
 }
