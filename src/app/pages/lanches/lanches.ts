@@ -19,10 +19,16 @@ export class LanchesComponent implements OnInit {
   formLanche: FormGroup;
   carregando = false;
   erroLista = false;
-  cadastrando = false;
-  erroCadastro = false;
+  salvando = false;
+  erroSalvar = false;
+  excluindo = false;
+  erroExcluir = false;
+  lancheEditando: number | null = null;
+  lancheExcluir: Lanches | null = null;
+  mensagem = '';
 
   @ViewChild('modalProdutos') modalProdutos!: ElementRef<HTMLDialogElement>;
+  @ViewChild('modalExcluir') modalExcluir!: ElementRef<HTMLDialogElement>;
 
   constructor(
     private lanchesService: LanchesService,
@@ -55,12 +61,19 @@ export class LanchesComponent implements OnInit {
     });
   }
 
-  abrirModalProdutos(): void {
+  abrirModalProdutos(lanche?: Lanches): void {
+    this.lancheEditando = lanche?.id ?? null;
+    this.erroSalvar = false;
+    this.formLanche.reset(lanche ? {
+      nome: lanche.nome,
+      precoVenda: lanche.precoVenda,
+      precoCusto: lanche.precoCusto,
+    } : { nome: '', precoVenda: null, precoCusto: null });
     this.modalProdutos.nativeElement.showModal();
   }
 
   fecharModalProdutos(): void {
-    if (this.cadastrando) return;
+    if (this.salvando) return;
     this.modalProdutos.nativeElement.close();
   }
 
@@ -72,28 +85,74 @@ export class LanchesComponent implements OnInit {
 
   limparModal(): void {
     this.formLanche.reset();
-    this.erroCadastro = false;
+    this.lancheEditando = null;
+    this.erroSalvar = false;
   }
 
-  cadastrarProduto(): void {
-    if (this.formLanche.invalid || this.cadastrando) return;
+  salvarProduto(): void {
+    if (this.formLanche.invalid || this.salvando) return;
 
     const valores: NovoLanche = this.formLanche.value;
-    const novoLanche = { ...valores, nome: valores.nome.trim() };
-    this.cadastrando = true;
-    this.erroCadastro = false;
+    const lanche = { ...valores, nome: valores.nome.trim() };
+    const id = this.lancheEditando;
+    this.salvando = true;
+    this.erroSalvar = false;
+    this.mensagem = '';
 
-    this.lanchesService.cadastrarLanche(novoLanche).pipe(
+    const requisicao = id === null
+      ? this.lanchesService.cadastrarLanche(lanche)
+      : this.lanchesService.editarLanche(id, lanche);
+
+    requisicao.pipe(
       finalize(() => {
-        this.cadastrando = false;
+        this.salvando = false;
         this.cdr.markForCheck();
       }),
     ).subscribe({
       next: () => {
-        this.carregarLanches();
+        this.mensagem = id === null ? 'Lanche cadastrado com sucesso.' : 'Lanche atualizado com sucesso.';
         this.modalProdutos.nativeElement.close();
+        this.carregarLanches();
       },
-      error: () => (this.erroCadastro = true),
+      error: () => (this.erroSalvar = true),
+    });
+  }
+
+  abrirModalExcluir(lanche: Lanches): void {
+    this.lancheExcluir = lanche;
+    this.erroExcluir = false;
+    this.modalExcluir.nativeElement.showModal();
+  }
+
+  fecharModalExcluir(): void {
+    if (this.excluindo) return;
+    this.modalExcluir.nativeElement.close();
+  }
+
+  limparExclusao(): void {
+    this.lancheExcluir = null;
+    this.erroExcluir = false;
+  }
+
+  excluirProduto(): void {
+    if (!this.lancheExcluir || this.excluindo) return;
+
+    this.excluindo = true;
+    this.erroExcluir = false;
+    this.mensagem = '';
+
+    this.lanchesService.deletarLanche(this.lancheExcluir.id).pipe(
+      finalize(() => {
+        this.excluindo = false;
+        this.cdr.markForCheck();
+      }),
+    ).subscribe({
+      next: () => {
+        this.mensagem = 'Lanche excluído com sucesso.';
+        this.modalExcluir.nativeElement.close();
+        this.carregarLanches();
+      },
+      error: () => (this.erroExcluir = true),
     });
   }
 }

@@ -6,6 +6,10 @@
     </button>
   </div>
 
+  @if (mensagem) {
+    <p class="mensagem-sucesso" role="status">{{ mensagem }}</p>
+  }
+
   @if (carregando) {
     <p class="mensagem" role="status">Carregando lanches...</p>
   } @else if (erroLista) {
@@ -24,6 +28,7 @@
             <th scope="col">Nome do lanche</th>
             <th scope="col">Preço de venda</th>
             <th scope="col">Preço de custo</th>
+            <th scope="col">Ações</th>
           </tr>
         </thead>
         <tbody>
@@ -33,6 +38,14 @@
               <td>{{ lanche.nome }}</td>
               <td>{{ lanche.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
               <td>{{ lanche.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+              <td>
+                <div class="acoes-lanche">
+                  <button type="button" (click)="abrirModalProdutos(lanche)"
+                          [attr.aria-label]="'Editar ' + lanche.nome">Editar</button>
+                  <button type="button" (click)="abrirModalExcluir(lanche)"
+                          [attr.aria-label]="'Excluir ' + lanche.nome">Excluir</button>
+                </div>
+              </td>
             </tr>
           }
         </tbody>
@@ -41,12 +54,12 @@
   }
 </section>
 
-<dialog #modalProdutos (click)="fecharModalAoClicarFora($event)" (close)="limparModal()" (cancel)="cadastrando && $event.preventDefault()"
-        aria-labelledby="titulo-modal">
+<dialog #modalProdutos (click)="fecharModalAoClicarFora($event)" (close)="limparModal()"
+        (cancel)="salvando && $event.preventDefault()" aria-labelledby="titulo-modal">
   <div class="modal-conteudo">
-    <h3 id="titulo-modal">Novo lanche</h3>
+    <h3 id="titulo-modal">{{ lancheEditando === null ? 'Novo lanche' : 'Editar lanche' }}</h3>
 
-    <form [formGroup]="formLanche" (ngSubmit)="cadastrarProduto()">
+    <form [formGroup]="formLanche" (ngSubmit)="salvarProduto()">
       <label for="nome">Nome do lanche</label>
       <input id="nome" type="text" formControlName="nome" />
 
@@ -56,16 +69,35 @@
       <label for="precoCusto">Preço de custo</label>
       <input id="precoCusto" type="number" step="0.01" min="0" formControlName="precoCusto" />
 
-      @if (erroCadastro) {
-        <p class="erro" role="alert">Não foi possível cadastrar o lanche. Tente novamente.</p>
+      @if (erroSalvar) {
+        <p class="erro" role="alert">Não foi possível salvar o lanche. Tente novamente.</p>
       }
 
       <div class="acoes-modal">
-        <button type="button" [disabled]="cadastrando" (click)="fecharModalProdutos()">Fechar</button>
-        <button class="botao-principal" type="submit" [disabled]="formLanche.invalid || cadastrando">
-          {{ cadastrando ? 'Cadastrando...' : 'Cadastrar lanche' }}
+        <button type="button" [disabled]="salvando" (click)="fecharModalProdutos()">Fechar</button>
+        <button class="botao-principal" type="submit" [disabled]="formLanche.invalid || salvando">
+          {{ salvando ? 'Salvando...' : (lancheEditando === null ? 'Cadastrar lanche' : 'Salvar alterações') }}
         </button>
       </div>
     </form>
+  </div>
+</dialog>
+
+<dialog #modalExcluir (close)="limparExclusao()" (cancel)="excluindo && $event.preventDefault()"
+        aria-labelledby="titulo-excluir">
+  <div class="modal-conteudo">
+    <h3 id="titulo-excluir">Excluir lanche</h3>
+    <p class="texto-excluir">Deseja excluir o lanche {{ lancheExcluir?.nome }}?</p>
+
+    @if (erroExcluir) {
+      <p class="erro" role="alert">Não foi possível excluir o lanche. Tente novamente.</p>
+    }
+
+    <div class="acoes-modal">
+      <button type="button" [disabled]="excluindo" (click)="fecharModalExcluir()">Cancelar</button>
+      <button class="botao-principal" type="button" [disabled]="excluindo" (click)="excluirProduto()">
+        {{ excluindo ? 'Excluindo...' : 'Confirmar exclusão' }}
+      </button>
+    </div>
   </div>
 </dialog>

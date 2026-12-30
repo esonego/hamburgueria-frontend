@@ -142,3 +142,20 @@ dialog {
     padding: 10px 12px;
   }
 }
+
+.acoes-lanche {
+  display: flex;
+  gap: 8px;
+
+  button {
+    padding: 6px 10px;
+  }
+}
+
+.mensagem-sucesso, .texto-excluir {
+  margin-bottom: 14px;
+}
+
+.texto-excluir {
+  margin-top: 12px;
+}
