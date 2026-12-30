@@ -1,26 +1,36 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { CurrencyPipe, registerLocaleData } from '@angular/common';
+import localePt from '@angular/common/locales/pt';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { LanchesService } from '../../services/lanches';
 import { Lanches, NovoLanche } from '../../interfaces/lanches';
 
+registerLocaleData(localePt, 'pt-BR');
+
 @Component({
   selector: 'app-lanches',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, CurrencyPipe],
   templateUrl: './lanches.html',
   styleUrl: './lanches.scss',
 })
 export class LanchesComponent implements OnInit {
   lanches: Lanches[] = [];
   formLanche: FormGroup;
+  carregando = false;
+  erroLista = false;
+  cadastrando = false;
+  erroCadastro = false;
 
   @ViewChild('modalProdutos') modalProdutos!: ElementRef<HTMLDialogElement>;
 
   constructor(
     private lanchesService: LanchesService,
     private fb: FormBuilder,
+    private cdr: ChangeDetectorRef,
   ) {
     this.formLanche = this.fb.group({
-      nome: ['', Validators.required],
+      nome: ['', [Validators.required, Validators.pattern(/\S/)]],
       precoVenda: [null, [Validators.required, Validators.min(0)]],
       precoCusto: [null, [Validators.required, Validators.min(0)]],
     });
@@ -31,9 +41,17 @@ export class LanchesComponent implements OnInit {
   }
 
   carregarLanches(): void {
-    this.lanchesService.getLanches().subscribe({
+    this.carregando = true;
+    this.erroLista = false;
+
+    this.lanchesService.getLanches().pipe(
+      finalize(() => {
+        this.carregando = false;
+        this.cdr.markForCheck();
+      }),
+    ).subscribe({
       next: (dados) => (this.lanches = dados),
-      error: (erro) => console.error('Erro ao buscar lanches:', erro),
+      error: () => (this.erroLista = true),
     });
   }
 
@@ -42,22 +60,40 @@ export class LanchesComponent implements OnInit {
   }
 
   fecharModalProdutos(): void {
-    this.formLanche.reset();
+    if (this.cadastrando) return;
     this.modalProdutos.nativeElement.close();
   }
 
+  fecharModalAoClicarFora(event: MouseEvent): void {
+    if (event.target === this.modalProdutos.nativeElement) {
+      this.fecharModalProdutos();
+    }
+  }
+
+  limparModal(): void {
+    this.formLanche.reset();
+    this.erroCadastro = false;
+  }
+
   cadastrarProduto(): void {
-    if (this.formLanche.invalid) return;
+    if (this.formLanche.invalid || this.cadastrando) return;
 
-    const novoLanche = this.formLanche.value;
-    console.log('Dados prontos para enviar:', novoLanche);
+    const valores: NovoLanche = this.formLanche.value;
+    const novoLanche = { ...valores, nome: valores.nome.trim() };
+    this.cadastrando = true;
+    this.erroCadastro = false;
 
-    this.lanchesService.cadastrarLanche(novoLanche).subscribe({
+    this.lanchesService.cadastrarLanche(novoLanche).pipe(
+      finalize(() => {
+        this.cadastrando = false;
+        this.cdr.markForCheck();
+      }),
+    ).subscribe({
       next: () => {
         this.carregarLanches();
-        this.fecharModalProdutos();
+        this.modalProdutos.nativeElement.close();
       },
-      error: (erro) => console.error('Erro ao cadastrar:', erro),
+      error: () => (this.erroCadastro = true),
     });
   }
 }

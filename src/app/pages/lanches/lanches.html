@@ -1,53 +1,69 @@
-<div class="titulo">
-  <h2>Cardápio</h2>
-  <button type="button" (click)="abrirModalProdutos()">+</button>
-</div>
+<section class="cardapio" aria-labelledby="titulo-cardapio">
+  <div class="titulo">
+    <h2 id="titulo-cardapio">Cardápio</h2>
+    <button class="botao-principal" type="button" (click)="abrirModalProdutos()">
+      Adicionar lanche
+    </button>
+  </div>
 
-<table>
-  <thead>
-  <tr>
-    <th>Nome do lanche</th>
-    <th>ID do lanche</th>
-  </tr>
-  </thead>
+  @if (carregando) {
+    <p class="mensagem" role="status">Carregando lanches...</p>
+  } @else if (erroLista) {
+    <div class="mensagem" role="alert">
+      <p>Não foi possível carregar os lanches.</p>
+      <button type="button" (click)="carregarLanches()">Tentar novamente</button>
+    </div>
+  } @else if (lanches.length === 0) {
+    <p class="mensagem" role="status">Nenhum lanche cadastrado.</p>
+  } @else {
+    <div class="tabela">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Nome do lanche</th>
+            <th scope="col">Preço de venda</th>
+            <th scope="col">Preço de custo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (lanche of lanches; track lanche.id) {
+            <tr>
+              <td>{{ lanche.id }}</td>
+              <td>{{ lanche.nome }}</td>
+              <td>{{ lanche.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+              <td>{{ lanche.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
 
-  <tbody>
-    @for (lanche of lanches; track lanche.id) {
-      <tr>
-        <td>{{ lanche.nome }}</td>
-        <td>{{ lanche.id }}</td>
-      </tr>
-    }
-  </tbody>
-</table>
-
-<dialog #modalProdutos (click)="fecharModalProdutos()">
-  <div class="modal-conteudo" (click)="$event.stopPropagation()">
-    <h3>Novo Lanche</h3>
+<dialog #modalProdutos (click)="fecharModalAoClicarFora($event)" (close)="limparModal()" (cancel)="cadastrando && $event.preventDefault()"
+        aria-labelledby="titulo-modal">
+  <div class="modal-conteudo">
+    <h3 id="titulo-modal">Novo lanche</h3>
 
     <form [formGroup]="formLanche" (ngSubmit)="cadastrarProduto()">
-      <input
-        type="text"
-        formControlName="nome"
-        placeholder="Nome do produto"
-      />
-      <input
-        type="number"
-        step="0.01"
-        formControlName="precoVenda"
-        placeholder="Preço de venda do produto"
-      />
-      <input
-        type="number"
-        step="0.01"
-        formControlName="precoCusto"
-        placeholder="Preço de custo do produto"
-      />
+      <label for="nome">Nome do lanche</label>
+      <input id="nome" type="text" formControlName="nome" />
+
+      <label for="precoVenda">Preço de venda</label>
+      <input id="precoVenda" type="number" step="0.01" min="0" formControlName="precoVenda" />
+
+      <label for="precoCusto">Preço de custo</label>
+      <input id="precoCusto" type="number" step="0.01" min="0" formControlName="precoCusto" />
+
+      @if (erroCadastro) {
+        <p class="erro" role="alert">Não foi possível cadastrar o lanche. Tente novamente.</p>
+      }
 
       <div class="acoes-modal">
-        <button type="button" (click)="fecharModalProdutos()">Fechar</button>
-        <button type="submit" [disabled]="formLanche.invalid">
-          Cadastrar produto
+        <button type="button" [disabled]="cadastrando" (click)="fecharModalProdutos()">Fechar</button>
+        <button class="botao-principal" type="submit" [disabled]="formLanche.invalid || cadastrando">
+          {{ cadastrando ? 'Cadastrando...' : 'Cadastrar lanche' }}
         </button>
       </div>
     </form>

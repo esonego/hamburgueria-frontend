@@ -1,70 +1,144 @@
-* {
-  font-family: 'Poppins', sans-serif;
+.cardapio {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 5vw, 64px);
 }
 
 .titulo {
-  background-color: #f2f2f2;
-  padding: 10px;
-  text-align: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+
+  h2 {
+    font-size: 1.6rem;
+    font-weight: 600;
+  }
+}
+
+button {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 9px 14px;
+  background: #fff;
   color: #2d2d2d;
+
+  &:hover:not(:disabled) {
+    background: #eee;
+  }
+}
+
+.botao-principal {
+  background: #2d2d2d;
+  color: #fff;
+  border-color: #2d2d2d;
+
+  &:hover:not(:disabled) {
+    background: #444;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+  }
+}
+
+.tabela {
+  overflow-x: auto;
+  border: 1px solid #ddd;
+  border-radius: 4px;
 }
 
 table {
-  width: 90%;
-  margin: auto;
+  width: 100%;
   border-collapse: collapse;
-  background-color: #f2f2f2;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-th, td {
-  padding: 12px 16px;
   text-align: left;
-  border-bottom: 1px solid #2d2d2d;
+
+  th, td {
+    padding: 12px 16px;
+    border-bottom: 1px solid #ddd;
+  }
+
+  th {
+    background: #eee;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  td:nth-child(n + 3) {
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
 }
 
-thead {
-  background-color: #2d2d2d;
-  color: #f2f2f2;
-}
+.mensagem {
+  padding: 16px 0;
+  color: #555;
 
-tbody tr:hover {
-  background-color: #f2f2f2;
+  button {
+    margin-top: 10px;
+  }
 }
 
 dialog {
   margin: auto;
-  border: none;
-  border-radius: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
   padding: 0;
-  max-width: 450px;
-  width: 90%;
+  width: min(420px, calc(100% - 32px));
+  color: #2d2d2d;
 
   &::backdrop {
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(0, 0, 0, 0.45);
   }
 }
 
 .modal-conteudo {
-  padding: 1.5rem;
-}
+  padding: 20px;
 
-.modal-conteudo form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 1rem;
+  h3 {
+    font-size: 1.25rem;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+  }
 
   input {
-    padding: 0.6rem;
-    border: 1px solid #ccc;
-    border-radius: 6px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    margin-bottom: 4px;
   }
 }
 
 .acoes-modal {
   display: flex;
   justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.erro {
+  color: #444;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+  .cardapio {
+    padding: 20px 16px;
+  }
+
+  table th, table td {
+    padding: 10px 12px;
+  }
 }
