@@ -22,6 +22,7 @@ export class BebidasComponent implements OnInit {
   salvando = false;
   erroSalvar = false;
   mensagem = '';
+  bebidaEditando: number | null = null;
   @ViewChild('modalBebida') modalBebida!: ElementRef<HTMLDialogElement>;
 
   constructor(private bebidasService: BebidasService, private fb: FormBuilder,
@@ -49,9 +50,12 @@ export class BebidasComponent implements OnInit {
     });
   }
 
-  abrirModal(): void {
+  abrirModal(bebida?: Bebidas): void {
     this.erroSalvar = false;
-    this.formBebida.reset({ nome: '', precoVenda: null, precoCusto: null });
+    this.bebidaEditando = bebida?.id ?? null;
+    this.formBebida.reset(bebida ? {
+      nome: bebida.nome, precoVenda: bebida.precoVenda, precoCusto: bebida.precoCusto,
+    } : { nome: '', precoVenda: null, precoCusto: null });
     this.modalBebida.nativeElement.showModal();
   }
 
@@ -66,13 +70,15 @@ export class BebidasComponent implements OnInit {
     this.salvando = true;
     this.erroSalvar = false;
     this.mensagem = '';
-    const requisicao = this.bebidasService.cadastrarBebida(bebida);
+    const id = this.bebidaEditando;
+    const requisicao = id === null ? this.bebidasService.cadastrarBebida(bebida)
+      : this.bebidasService.editarBebida(id, bebida);
     requisicao.pipe(finalize(() => {
       this.salvando = false;
       this.cdr.markForCheck();
     })).subscribe({
       next: () => {
-        this.mensagem = 'Bebida cadastrada com sucesso.';
+        this.mensagem = id === null ? 'Bebida cadastrada com sucesso.' : 'Bebida atualizada com sucesso.';
         this.modalBebida.nativeElement.close();
         this.carregarBebidas();
       },

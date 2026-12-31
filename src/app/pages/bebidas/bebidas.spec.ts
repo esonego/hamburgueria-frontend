@@ -38,4 +38,16 @@ describe('Bebidas', () => {
     http.expectOne({ method: 'GET', url }).flush([bebida]);
     http.verify();
   });
+
+  it('edita a bebida selecionada', async () => {
+    const { component, http } = await preparar();
+    component.modalBebida.nativeElement.showModal = () => {};
+    component.modalBebida.nativeElement.close = () => {};
+    component.abrirModal(bebida);
+    expect(component.formBebida.value.nome).toBe(bebida.nome);
+    component.salvarBebida();
+    http.expectOne({ method: 'PUT', url: `${url}/1` }).flush(bebida);
+    http.expectOne({ method: 'GET', url }).flush([bebida]);
+    http.verify();
+  });
 });

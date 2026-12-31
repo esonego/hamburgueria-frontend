@@ -16,13 +16,16 @@
   } @else {
     <div class="tabela">
       <table>
-        <thead><tr><th>ID</th><th>Nome</th><th>Preço de venda</th><th>Preço de custo</th></tr></thead>
+        <thead><tr><th>ID</th><th>Nome</th><th>Preço de venda</th><th>Preço de custo</th><th>Ações</th></tr></thead>
         <tbody>
           @for (bebida of bebidas; track bebida.id) {
             <tr>
               <td>{{ bebida.id }}</td><td>{{ bebida.nome }}</td>
               <td>{{ bebida.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
               <td>{{ bebida.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+              <td class="acoes">
+                <button type="button" (click)="abrirModal(bebida)">Editar</button>
+              </td>
             </tr>
           }
         </tbody>
@@ -33,7 +36,7 @@
 
 <dialog #modalBebida (cancel)="salvando && $event.preventDefault()" aria-labelledby="titulo-bebida">
   <div class="modal">
-    <h3 id="titulo-bebida">Nova bebida</h3>
+    <h3 id="titulo-bebida">{{ bebidaEditando === null ? 'Nova bebida' : 'Editar bebida' }}</h3>
     <form [formGroup]="formBebida" (ngSubmit)="salvarBebida()">
       <label for="nome">Nome</label>
       <input id="nome" formControlName="nome" />
