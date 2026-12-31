@@ -3,6 +3,8 @@
     <h2>Pedidos</h2>
     <button type="button" class="principal" (click)="abrirCadastro()">Novo pedido</button>
   </div>
+  @if (mensagem) { <p role="status">{{ mensagem }}</p> }
+  @if (erroOperacao) { <p role="alert">{{ erroOperacao }}</p> }
   @if (carregando) {
     <p role="status">Carregando pedidos...</p>
   } @else if (erroLista) {
@@ -13,16 +15,21 @@
   } @else {
     <div class="tabela">
       <table>
-        <thead><tr><th>ID</th><th>Cliente</th><th>Data</th><th>Ações</th></tr></thead>
+        <thead><tr><th>ID</th><th>Cliente</th><th>Data</th><th>Estado</th><th>Ações</th></tr></thead>
         <tbody>
           @for (pedido of pedidos; track pedido.id) {
             <tr>
               <td>{{ pedido.id }}</td>
-              <td>{{ pedido.cliente.nome }} {{ pedido.cliente.sobrenome }}</td>
+              <td>{{ pedido.cliente ? pedido.cliente.nome + ' ' + pedido.cliente.sobrenome : 'Sem cliente' }}</td>
               <td>{{ pedido.dataPedido | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ pedido.finalizado ? 'Finalizado' : 'Em andamento' }}</td>
               <td class="acoes">
                 <button type="button" (click)="abrirResumo(pedido.id)">Ver resumo</button>
-                <button type="button" (click)="abrirCadastro(pedido.id)">Adicionar item</button>
+                @if (!pedido.finalizado) {
+                  <button type="button" [disabled]="operando" (click)="abrirCadastro(pedido)">Editar</button>
+                  <button type="button" [disabled]="operando" (click)="excluirPedido(pedido)">Excluir</button>
+                  <button type="button" [disabled]="operando" (click)="finalizarPedido(pedido)">Finalizar</button>
+                }
               </td>
             </tr>
           }
@@ -40,18 +47,29 @@
     } @else if (erroResumo) {
       <p role="alert">Não foi possível carregar o resumo do pedido.</p>
     } @else if (resumo) {
-      <p>Pedido #{{ resumo.pedido.id }}</p>
-      <p>Cliente {{ resumo.pedido.cliente.nome }} {{ resumo.pedido.cliente.sobrenome }}</p>
+      <p>Pedido #{{ resumo.pedido.id }} — {{ resumo.pedido.finalizado ? 'Finalizado' : 'Em andamento' }}</p>
+      <p>Cliente {{ resumo.pedido.cliente ? resumo.pedido.cliente.nome + ' ' + resumo.pedido.cliente.sobrenome : 'não informado' }}</p>
       @if (resumo.itens.length === 0) {
         <p>Nenhum item cadastrado.</p>
       } @else {
         <ul>
           @for (item of resumo.itens; track item.id) {
-            <li>{{ item.lanche.nome }} e {{ item.bebida.nome }} — {{ item.valorAtual === null ? 'Indisponível' : (item.valorAtual | currency:'BRL':'symbol':'1.2-2':'pt-BR') }}</li>
+            <li>
+              {{ item.quantidade }} × {{ item.lanche?.nome ?? item.bebida?.nome }}
+              — {{ item.valorTotal | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+              @if (item.adicionais.length) {
+                <p>Adicionais</p>
+                <ul>
+                  @for (adicional of item.adicionais; track adicional.id) {
+                    <li>{{ adicional.nome }} — {{ adicional.precoUnitario | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</li>
+                  }
+                </ul>
+              }
+            </li>
           }
         </ul>
       }
-      <p>Total atual {{ resumo.totalAtual === null ? 'Indisponível' : (resumo.totalAtual | currency:'BRL':'symbol':'1.2-2':'pt-BR') }}</p>
+      <p>Total {{ resumo.totalPedido | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</p>
     }
     <div class="acoes"><button type="button" (click)="fecharResumo()">Fechar</button></div>
   </div>
@@ -59,41 +77,76 @@
 
 <dialog #modalCadastro (cancel)="operando && $event.preventDefault()" aria-labelledby="titulo-cadastro">
   <div class="conteudo">
-    <h3 id="titulo-cadastro">{{ pedidoAtual === null ? 'Novo pedido' : 'Itens do pedido #' + pedidoAtual }}</h3>
-    @if (pedidoAtual === null) {
-      <form [formGroup]="formPedido" (ngSubmit)="criarPedido()">
-        <label for="cliente-id">ID do cliente existente</label>
-        <input id="cliente-id" type="number" min="1" step="1" formControlName="clienteId" />
-        <button class="principal" type="submit" [disabled]="formPedido.invalid || operando">Criar pedido</button>
-      </form>
+    <h3 id="titulo-cadastro">{{ pedidoEditando === null ? 'Novo pedido' : 'Editar pedido #' + pedidoEditando }}</h3>
+    <div [formGroup]="formPedido">
+      <label for="cliente-id">ID do cliente (opcional)</label>
+      <input id="cliente-id" type="number" min="1" step="1" formControlName="clienteId" />
+    </div>
+    @if (carregandoResumo) {
+      <p role="status">Carregando pedido...</p>
+    } @else if (!edicaoCarregada) {
+      <p role="alert">{{ erroOperacao }}</p>
     } @else if (carregandoProdutos) {
       <p role="status">Carregando produtos...</p>
     } @else if (erroProdutos) {
       <p role="alert">Não foi possível carregar os produtos.</p>
       <button type="button" (click)="carregarProdutos()">Tentar novamente</button>
-    } @else if (lanches.length === 0 || bebidas.length === 0) {
-      <p>É necessário ter lanches e bebidas cadastrados para adicionar itens.</p>
     } @else {
       <form [formGroup]="formItem" (ngSubmit)="adicionarItem()">
-        <label for="lanche-id">Lanche</label>
-        <select id="lanche-id" formControlName="lancheId">
-          <option [ngValue]="null">Selecione um lanche</option>
-          @for (lanche of lanches; track lanche.id) {
-            <option [ngValue]="lanche.id">{{ lanche.nome }} — {{ lanche.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</option>
+        <label for="tipo">Tipo de produto</label>
+        <select id="tipo" formControlName="tipo">
+          <option value="lanche">Lanche</option>
+          <option value="bebida">Bebida</option>
+        </select>
+        <label for="produto">Produto</label>
+        <select id="produto" formControlName="produtoId">
+          <option [ngValue]="null">Selecione</option>
+          @for (produto of formItem.value.tipo === 'lanche' ? lanches : bebidas; track produto.id) {
+            <option [ngValue]="produto.id">{{ produto.nome }}</option>
           }
         </select>
-        <label for="bebida-id">Bebida</label>
-        <select id="bebida-id" formControlName="bebidaId">
-          <option [ngValue]="null">Selecione uma bebida</option>
-          @for (bebida of bebidas; track bebida.id) {
-            <option [ngValue]="bebida.id">{{ bebida.nome }} — {{ bebida.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</option>
-          }
-        </select>
-        <button class="principal" type="submit" [disabled]="formItem.invalid || operando">Adicionar item</button>
+        <label for="quantidade">Quantidade</label>
+        <input id="quantidade" type="number" min="1" step="1" formControlName="quantidade" />
+        @if (carregandoAdicionais) { <p role="status">Carregando adicionais...</p> }
+        @if (erroAdicionais) {
+          <p role="alert">Não foi possível carregar os adicionais.</p>
+          <button type="button" (click)="carregarAdicionais(formItem.value.produtoId)">Tentar novamente</button>
+        }
+        @for (adicional of adicionais; track adicional.id) {
+          <label class="adicional">
+            <input type="checkbox" [checked]="selecionados.includes(adicional.id)"
+                   (change)="selecionarAdicional(adicional.id, $any($event.target).checked)" />
+            {{ adicional.nome }} — {{ adicional.preco | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
+          </label>
+        }
+        <button type="submit" [disabled]="formItem.invalid || carregandoAdicionais || erroAdicionais">
+          {{ itemEditando === null ? 'Adicionar item' : 'Atualizar item' }}
+        </button>
+        @if (itemEditando !== null) {
+          <button type="button" (click)="limparItem()">Cancelar edição do item</button>
+        }
       </form>
+      <h4>Itens do pedido</h4>
+      @if (carrinho.length === 0) { <p>Nenhum item selecionado.</p> }
+      <ul>
+        @for (item of carrinho; track $index) {
+          <li>
+            {{ item.quantidade }} × {{ item.nome }}
+            @if (item.nomesAdicionais.length) { — {{ item.nomesAdicionais.join(', ') }} }
+            <div class="acoes">
+              <button type="button" (click)="editarItem($index)">Editar</button>
+              <button type="button" (click)="removerItem($index)">Remover</button>
+            </div>
+          </li>
+        }
+      </ul>
     }
-    @if (mensagem) { <p role="status">{{ mensagem }}</p> }
-    @if (erroOperacao) { <p role="alert">Não foi possível concluir a operação. Confira os dados e tente novamente.</p> }
-    <div class="acoes"><button type="button" [disabled]="operando" (click)="fecharCadastro()">Fechar</button></div>
+    @if (erroOperacao && edicaoCarregada) { <p role="alert">{{ erroOperacao }}</p> }
+    <div class="acoes">
+      <button type="button" [disabled]="operando || carregandoResumo" (click)="fecharCadastro()">Cancelar</button>
+      <button class="principal" type="button"
+              [disabled]="resultadoIncerto || operando || !edicaoCarregada || carregandoResumo || carregandoProdutos || erroProdutos || formPedido.invalid || !carrinho.length || itemEditando !== null"
+              (click)="salvarPedido()">Salvar pedido</button>
+    </div>
   </div>
 </dialog>

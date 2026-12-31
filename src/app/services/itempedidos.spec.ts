@@ -29,7 +29,7 @@ describe('ItemPedidosService', () => {
   });
 
   it('cadastra e edita', () => {
-    const dados = { pedido: { id: 1 }, lanche: { id: 2 }, bebida: { id: 3 } };
+    const dados = { pedido: { id: 1 }, lanche: { id: 2 }, quantidade: 1, adicionais: [] };
     service.cadastrarItemPedido(dados).subscribe();
     const cadastro = http.expectOne({ method: 'POST', url });
     expect(cadastro.request.body).toEqual(dados);
@@ -45,4 +45,5 @@ describe('ItemPedidosService', () => {
     http.expectOne({ method: 'DELETE', url: `${url}/1` }).flush(null);
   });
 });
+
 

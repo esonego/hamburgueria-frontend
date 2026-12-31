@@ -4,58 +4,56 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { PedidosComponent } from './pedidos';
 
 describe('Pedidos', () => {
-  it('consulta a lista e o resumo do pedido', async () => {
+  const url = 'http://localhost:8080';
+  async function preparar() {
     await TestBed.configureTestingModule({
       imports: [PedidosComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     const fixture = TestBed.createComponent(PedidosComponent);
     const http = TestBed.inject(HttpTestingController);
-    const pedido = { id: 1, cliente: { nome: 'Ana', sobrenome: 'Teste' }, dataPedido: '2026-12-30T12:00:00Z' };
     fixture.detectChanges();
-    http.expectOne({ method: 'GET', url: 'http://localhost:8080/pedidos' }).flush([pedido]);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Ana Teste');
+    http.expectOne(url + '/pedidos').flush([]);
     const component = fixture.componentInstance;
-    component.modalResumo.nativeElement.showModal = () => {};
-    component.abrirResumo(1);
-    http.expectOne({ method: 'GET', url: 'http://localhost:8080/pedidos/1/resumo' })
-      .flush({ pedido, itens: [], totalAtual: 0 });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Total atual');
+    component.modalCadastro.nativeElement.showModal = () => {};
+    component.modalCadastro.nativeElement.close = () => {};
+    return { component, fixture, http };
+  }
+
+  it('envia pedido sem cliente com produtos independentes e adicionais', async () => {
+    const { component, http } = await preparar();
+    component.abrirCadastro();
+    http.expectOne(url + '/lanches').flush([{ id: 4, nome: 'Lanche' }]);
+    http.expectOne(url + '/bebidas').flush([{ id: 5, nome: 'Bebida' }]);
+    component.formItem.patchValue({ produtoId: 4, quantidade: 2 });
+    const adicionais = http.expectOne((req) => req.url === url + '/adicionais' && req.params.get('lancheId') === '4');
+    adicionais.flush([{ id: 1, nome: 'Queijo', preco: 2 }]);
+    component.selecionarAdicional(1, true);
+    component.adicionarItem();
+    component.formItem.patchValue({ tipo: 'bebida' });
+    component.formItem.patchValue({ produtoId: 5, quantidade: 1 });
+    component.adicionarItem();
+    component.salvarPedido();
+    const request = http.expectOne({ method: 'POST', url: url + '/pedidos' });
+    expect(request.request.body).toEqual({
+      cliente: null,
+      itens: [
+        { lanche: { id: 4 }, quantidade: 2, adicionais: [1] },
+        { bebida: { id: 5 }, quantidade: 1, adicionais: [] },
+      ],
+    });
+    request.flush({ id: 10 });
+    http.expectOne(url + '/pedidos').flush([]);
     http.verify();
   });
-  it('cria o pedido e adiciona itens sem repetir o pedido após falha', async () => {
-    await TestBed.configureTestingModule({
-      imports: [PedidosComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(PedidosComponent);
-    const component = fixture.componentInstance;
-    const http = TestBed.inject(HttpTestingController);
-    fixture.detectChanges();
-    http.expectOne('http://localhost:8080/pedidos').flush([]);
-    component.modalCadastro.nativeElement.showModal = () => {};
-    component.abrirCadastro();
-    http.expectOne('http://localhost:8080/lanches').flush([{ id: 2, nome: 'Lanche', precoVenda: 20 }]);
-    http.expectOne('http://localhost:8080/bebidas').flush([{ id: 3, nome: 'Bebida', precoVenda: 8 }]);
-    component.formPedido.setValue({ clienteId: 5 });
-    component.criarPedido();
-    const cadastro = http.expectOne({ method: 'POST', url: 'http://localhost:8080/pedidos' });
-    expect(cadastro.request.body).toEqual({ cliente: { id: 5 } });
-    cadastro.flush({ id: 10 });
-    http.expectOne('http://localhost:8080/pedidos').flush([]);
-    component.formItem.setValue({ lancheId: 2, bebidaId: 3 });
-    component.adicionarItem();
-    http.expectOne({ method: 'POST', url: 'http://localhost:8080/itemPedidos' })
-      .flush(null, { status: 500, statusText: 'Erro' });
-    expect(component.pedidoAtual).toBe(10);
-    expect(component.erroOperacao).toBe(true);
-    component.adicionarItem();
-    const item = http.expectOne({ method: 'POST', url: 'http://localhost:8080/itemPedidos' });
-    expect(item.request.body).toEqual({ pedido: { id: 10 }, lanche: { id: 2 }, bebida: { id: 3 } });
-    item.flush({ id: 11 });
-    http.expectNone({ method: 'POST', url: 'http://localhost:8080/pedidos' });
+
+  it('finaliza e atualiza a lista', async () => {
+    const { component, http } = await preparar();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    component.finalizarPedido({ id: 10, cliente: null, dataPedido: '', finalizado: false });
+    http.expectOne({ method: 'PATCH', url: url + '/pedidos/10/finalizar' }).flush({ id: 10, finalizado: true });
+    http.expectOne(url + '/pedidos').flush([]);
+    confirmar.mockRestore();
     http.verify();
   });
 });
