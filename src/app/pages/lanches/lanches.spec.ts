@@ -19,6 +19,7 @@ describe('Lanches', () => {
     component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
+    http.expectOne('http://localhost:8080/bebidas').flush([]);
   });
 
   afterEach(() => {
@@ -45,7 +46,7 @@ describe('Lanches', () => {
     component.carregarLanches();
     http.expectOne(url).flush([]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Nenhum lanche cadastrado');
+    expect(fixture.nativeElement.textContent).toContain('Nenhum produto cadastrado');
   });
 
   it('envia o cadastro e mantém o formulário em caso de erro', () => {
@@ -75,6 +76,46 @@ describe('Lanches', () => {
     };
     return dialogo;
   }
+
+  const bebida = { id: 1, nome: 'Suco teste', precoVenda: 8, precoCusto: 3 };
+  const bebidasUrl = 'http://localhost:8080/bebidas';
+
+  it('cadastra bebida pelo tipo selecionado e atualiza a listagem', () => {
+    http.expectOne(url).flush([lanche]);
+    prepararDialogo('dialog[aria-labelledby="titulo-modal"]');
+    component.abrirModalProdutos();
+    component.mudarTipo('bebida');
+    component.formLanche.setValue({ nome: bebida.nome, precoVenda: 8, precoCusto: 3 });
+    component.salvarProduto();
+    const request = http.expectOne({ method: 'POST', url: bebidasUrl });
+    expect(request.request.body).toEqual({ nome: bebida.nome, precoVenda: 8, precoCusto: 3 });
+    request.flush(bebida);
+    http.expectOne(bebidasUrl).flush([bebida]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Suco teste');
+    expect(fixture.nativeElement.textContent).toContain('Lanche teste');
+  });
+
+  it('edita e exclui bebida pelo endpoint correspondente', () => {
+    http.expectOne(url).flush([lanche]);
+    component.bebidas = [bebida];
+    fixture.detectChanges();
+    prepararDialogo('dialog[aria-labelledby="titulo-modal"]');
+    prepararDialogo('dialog[aria-labelledby="titulo-excluir"]');
+    component.abrirModalBebida(bebida);
+    expect(component.formLanche.value.nome).toBe(bebida.nome);
+    component.formLanche.patchValue({ nome: 'Suco atualizado' });
+    component.salvarProduto();
+    http.expectOne({ method: 'PUT', url: `${bebidasUrl}/1` }).flush({ ...bebida, nome: 'Suco atualizado' });
+    http.expectOne(bebidasUrl).flush([bebida]);
+    component.abrirModalExcluirBebida(bebida);
+    component.fecharModalExcluir();
+    http.expectNone({ method: 'DELETE', url: `${bebidasUrl}/1` });
+    component.abrirModalExcluirBebida(bebida);
+    component.excluirProduto();
+    http.expectOne({ method: 'DELETE', url: `${bebidasUrl}/1` }).flush(null);
+    http.expectOne(bebidasUrl).flush([]);
+  });
 
   it('cadastra os ingredientes após receber o id do lanche', () => {
     http.expectOne(url).flush([]);
@@ -157,7 +198,7 @@ describe('Lanches', () => {
     http.expectOne({ method: 'GET', url }).flush([]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Lanche excluído com sucesso');
-    expect(fixture.nativeElement.textContent).toContain('Nenhum lanche cadastrado');
+    expect(fixture.nativeElement.textContent).toContain('Nenhum produto cadastrado');
   });
 
   it('mantém a confirmação aberta quando a exclusão falha', () => {

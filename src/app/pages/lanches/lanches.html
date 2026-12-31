@@ -1,8 +1,8 @@
 <section class="cardapio" aria-labelledby="titulo-cardapio">
   <div class="titulo">
-    <h2 id="titulo-cardapio">Cardápio</h2>
+    <h2 id="titulo-cardapio">Produtos</h2>
     <button class="botao-principal" type="button" (click)="abrirModalProdutos()">
-      Adicionar lanche
+      Adicionar Produto
     </button>
   </div>
 
@@ -17,34 +17,50 @@
       <p>Não foi possível carregar os lanches.</p>
       <button type="button" (click)="carregarLanches()">Tentar novamente</button>
     </div>
-  } @else if (lanches.length === 0) {
-    <p class="mensagem" role="status">Nenhum lanche cadastrado.</p>
+  } @else if (carregandoBebidas) {
+    <p class="mensagem" role="status">Carregando bebidas...</p>
+  } @else if (erroBebidas) {
+    <div class="mensagem" role="alert">
+      <p>Não foi possível carregar as bebidas.</p>
+      <button type="button" (click)="carregarBebidas()">Tentar novamente</button>
+    </div>
+  } @else if (produtos.length === 0) {
+    <p class="mensagem" role="status">Nenhum produto cadastrado.</p>
   } @else {
     <div class="tabela">
       <table>
         <thead>
           <tr>
             <th scope="col">ID</th>
-            <th scope="col">Nome do lanche</th>
+            <th scope="col">Nome</th>
+            <th scope="col">Tipo</th>
             <th scope="col">Preço de venda</th>
             <th scope="col">Preço de custo</th>
             <th scope="col">Ações</th>
           </tr>
         </thead>
         <tbody>
-          @for (lanche of lanches; track lanche.id) {
+          @for (produto of produtos; track produto.tipo + produto.id) {
             <tr>
-              <td>{{ lanche.id }}</td>
-              <td>{{ lanche.nome }}</td>
-              <td>{{ lanche.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
-              <td>{{ lanche.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+              <td>{{ produto.id }}</td>
+              <td>{{ produto.nome }}</td>
+              <td>{{ produto.tipo === 'lanche' ? 'Lanche' : 'Bebida' }}</td>
+              <td>{{ produto.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+              <td>{{ produto.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
               <td>
                 <div class="acoes-lanche">
 
-                  <button type="button" (click)="abrirModalProdutos(lanche)"
-                          [attr.aria-label]="'Editar ' + lanche.nome">Editar</button>
-                  <button type="button" (click)="abrirModalExcluir(lanche)"
-                          [attr.aria-label]="'Excluir ' + lanche.nome">Excluir</button>
+                  @if (produto.tipo === 'lanche') {
+                    <button type="button" (click)="abrirModalProdutos(produto)"
+                            [attr.aria-label]="'Editar ' + produto.nome">Editar</button>
+                    <button type="button" (click)="abrirModalExcluir(produto)"
+                            [attr.aria-label]="'Excluir ' + produto.nome">Excluir</button>
+                  } @else {
+                    <button type="button" (click)="abrirModalBebida(produto)"
+                            [attr.aria-label]="'Editar ' + produto.nome">Editar</button>
+                    <button type="button" (click)="abrirModalExcluirBebida(produto)"
+                            [attr.aria-label]="'Excluir ' + produto.nome">Excluir</button>
+                  }
                 </div>
               </td>
             </tr>
@@ -58,10 +74,17 @@
 <dialog #modalProdutos (click)="fecharModalAoClicarFora($event)" (close)="limparModal()"
         (cancel)="salvando && $event.preventDefault()" aria-labelledby="titulo-modal">
   <div class="modal-conteudo">
-    <h3 id="titulo-modal">{{ lancheEditando === null ? 'Novo lanche' : 'Editar lanche' }}</h3>
+    <h3 id="titulo-modal">{{ lancheEditando === null ? 'Adicionar produto' : (tipoProduto === 'lanche' ? 'Editar lanche' : 'Editar bebida') }}</h3>
 
     <form [formGroup]="formLanche" (ngSubmit)="salvarProduto()">
-      <label for="nome">Nome do lanche</label>
+      @if (lancheEditando === null) {
+        <label for="tipo">Tipo de produto</label>
+        <select #tipo id="tipo" [value]="tipoProduto" (change)="mudarTipo(tipo.value === 'bebida' ? 'bebida' : 'lanche')">
+          <option value="lanche">Lanche</option>
+          <option value="bebida">Bebida</option>
+        </select>
+      }
+      <label for="nome">Nome</label>
       <input id="nome" type="text" formControlName="nome" />
 
       <label for="precoVenda">Preço de venda</label>
@@ -70,7 +93,8 @@
       <label for="precoCusto">Preço de custo</label>
       <input id="precoCusto" type="number" step="0.01" min="0" formControlName="precoCusto" />
 
-      @if (carregandoIngredientes) {
+      @if (tipoProduto === 'bebida') {
+      } @else if (carregandoIngredientes) {
         <p role="status">Carregando ingredientes...</p>
       } @else if (erroIngredientes) {
         <p role="alert">Não foi possível carregar os ingredientes.</p>
@@ -90,13 +114,13 @@
       }
 
       @if (erroSalvar) {
-        <p class="erro" role="alert">Não foi possível salvar o lanche. Tente novamente.</p>
+        <p class="erro" role="alert">Não foi possível salvar o produto. Tente novamente.</p>
       }
 
       <div class="acoes-modal">
         <button type="button" [disabled]="salvando" (click)="fecharModalProdutos()">Fechar</button>
         <button class="botao-principal" type="submit" [disabled]="formLanche.invalid || salvando || carregandoIngredientes || erroIngredientes">
-          {{ salvando ? 'Salvando...' : (lancheEditando === null ? 'Cadastrar lanche' : 'Salvar alterações') }}
+          {{ salvando ? 'Salvando...' : (lancheEditando === null ? 'Cadastrar produto' : 'Salvar alterações') }}
         </button>
       </div>
     </form>
@@ -106,11 +130,11 @@
 <dialog #modalExcluir (close)="limparExclusao()" (cancel)="excluindo && $event.preventDefault()"
         aria-labelledby="titulo-excluir">
   <div class="modal-conteudo">
-    <h3 id="titulo-excluir">Excluir lanche</h3>
-    <p class="texto-excluir">Deseja excluir o lanche {{ lancheExcluir?.nome }}?</p>
+    <h3 id="titulo-excluir">{{ tipoExcluir === 'lanche' ? 'Excluir lanche' : 'Excluir bebida' }}</h3>
+    <p class="texto-excluir">Deseja excluir {{ lancheExcluir?.nome }}?</p>
 
     @if (erroExcluir) {
-      <p class="erro" role="alert">Não foi possível excluir o lanche. Tente novamente.</p>
+      <p class="erro" role="alert">Não foi possível excluir o produto. Tente novamente.</p>
     }
 
     <div class="acoes-modal">

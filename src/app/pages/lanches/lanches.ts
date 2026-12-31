@@ -7,6 +7,8 @@ import { IngredientesService } from '../../services/ingredientes';
 import { Ingredientes } from '../../interfaces/ingredientes';
 import { LanchesService } from '../../services/lanches';
 import { Lanches, NovoLanche } from '../../interfaces/lanches';
+import { Bebidas } from '../../interfaces/bebidas';
+import { BebidasService } from '../../services/bebidas';
 
 registerLocaleData(localePt, 'pt-BR');
 
@@ -18,6 +20,11 @@ registerLocaleData(localePt, 'pt-BR');
 })
 export class LanchesComponent implements OnInit {
   lanches: Lanches[] = [];
+  bebidas: Bebidas[] = [];
+  tipoProduto: 'lanche' | 'bebida' = 'lanche';
+  tipoExcluir: 'lanche' | 'bebida' = 'lanche';
+  carregandoBebidas = false;
+  erroBebidas = false;
   formLanche: FormGroup;
   carregando = false;
   erroLista = false;
@@ -26,7 +33,7 @@ export class LanchesComponent implements OnInit {
   excluindo = false;
   erroExcluir = false;
   lancheEditando: number | null = null;
-  lancheExcluir: Lanches | null = null;
+  lancheExcluir: Pick<Lanches, 'id' | 'nome'> | null = null;
   mensagem = '';
   ingredientes: { id?: number; texto: string }[] = [];
   ingredientesOriginais: Ingredientes[] = [];
@@ -40,6 +47,7 @@ export class LanchesComponent implements OnInit {
   constructor(
     private lanchesService: LanchesService,
     private ingredientesService: IngredientesService,
+    private bebidasService: BebidasService,
     private fb: FormBuilder,
     private cdr: ChangeDetectorRef,
   ) {
@@ -52,6 +60,31 @@ export class LanchesComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregarLanches();
+    this.carregarBebidas();
+  }
+
+  get produtos() {
+    return [
+      ...this.lanches.map((item) => ({ ...item, tipo: 'lanche' as const })),
+      ...this.bebidas.map((item) => ({ ...item, tipo: 'bebida' as const })),
+    ];
+  }
+
+  carregarBebidas(): void {
+    this.carregandoBebidas = true;
+    this.erroBebidas = false;
+    this.bebidasService.getBebidas().pipe(finalize(() => {
+      this.carregandoBebidas = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: (dados) => (this.bebidas = dados),
+      error: () => (this.erroBebidas = true),
+    });
+  }
+
+  mudarTipo(tipo: 'lanche' | 'bebida'): void {
+    this.tipoProduto = tipo;
+    this.ingredientes = [{ texto: '' }];
   }
 
   carregarLanches(): void {
@@ -70,6 +103,7 @@ export class LanchesComponent implements OnInit {
   }
 
   abrirModalProdutos(lanche?: Lanches): void {
+    this.tipoProduto = 'lanche';
     this.lancheEditando = lanche?.id ?? null;
     this.lancheSalvoId = null;
     this.ingredientes = [{ texto: '' }];
@@ -83,6 +117,17 @@ export class LanchesComponent implements OnInit {
     } : { nome: '', precoVenda: null, precoCusto: null });
     this.modalProdutos.nativeElement.showModal();
     if (lanche) this.carregarIngredientes(lanche.id);
+  }
+
+  abrirModalBebida(bebida: Bebidas): void {
+    this.tipoProduto = 'bebida';
+    this.lancheEditando = bebida.id;
+    this.lancheSalvoId = null;
+    this.carregandoIngredientes = false;
+    this.erroIngredientes = false;
+    this.erroSalvar = false;
+    this.formLanche.reset({ nome: bebida.nome, precoVenda: bebida.precoVenda, precoCusto: bebida.precoCusto });
+    this.modalProdutos.nativeElement.showModal();
   }
 
   carregarIngredientes(id: number): void {
@@ -135,6 +180,11 @@ export class LanchesComponent implements OnInit {
     this.erroSalvar = false;
     this.mensagem = '';
 
+    if (this.tipoProduto === 'bebida') {
+      this.salvarBebida(lanche, id);
+      return;
+    }
+
     const requisicao = id === null
       ? this.lanchesService.cadastrarLanche(lanche)
       : this.lanchesService.editarLanche(id, lanche);
@@ -175,8 +225,32 @@ export class LanchesComponent implements OnInit {
     });
   }
 
+  salvarBebida(bebida: NovoLanche, id: number | null): void {
+    const requisicao = id === null ? this.bebidasService.cadastrarBebida(bebida)
+      : this.bebidasService.editarBebida(id, bebida);
+    requisicao.pipe(finalize(() => {
+      this.salvando = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: () => {
+        this.mensagem = id === null ? 'Bebida cadastrada com sucesso.' : 'Bebida atualizada com sucesso.';
+        this.modalProdutos.nativeElement.close();
+        this.carregarBebidas();
+      },
+      error: () => (this.erroSalvar = true),
+    });
+  }
+
   abrirModalExcluir(lanche: Lanches): void {
+    this.tipoExcluir = 'lanche';
     this.lancheExcluir = lanche;
+    this.erroExcluir = false;
+    this.modalExcluir.nativeElement.showModal();
+  }
+
+  abrirModalExcluirBebida(bebida: Bebidas): void {
+    this.tipoExcluir = 'bebida';
+    this.lancheExcluir = bebida;
     this.erroExcluir = false;
     this.modalExcluir.nativeElement.showModal();
   }
@@ -198,16 +272,20 @@ export class LanchesComponent implements OnInit {
     this.erroExcluir = false;
     this.mensagem = '';
 
-    this.lanchesService.deletarLanche(this.lancheExcluir.id).pipe(
+    const tipo = this.tipoExcluir;
+    const requisicao = tipo === 'lanche' ? this.lanchesService.deletarLanche(this.lancheExcluir.id)
+      : this.bebidasService.deletarBebida(this.lancheExcluir.id);
+    requisicao.pipe(
       finalize(() => {
         this.excluindo = false;
         this.cdr.markForCheck();
       }),
     ).subscribe({
       next: () => {
-        this.mensagem = 'Lanche excluído com sucesso.';
+        this.mensagem = tipo === 'lanche' ? 'Lanche excluído com sucesso.' : 'Bebida excluída com sucesso.';
         this.modalExcluir.nativeElement.close();
-        this.carregarLanches();
+        if (tipo === 'lanche') this.carregarLanches();
+        else this.carregarBebidas();
       },
       error: () => (this.erroExcluir = true),
     });
