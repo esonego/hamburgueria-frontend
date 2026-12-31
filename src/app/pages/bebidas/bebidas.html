@@ -1,0 +1,28 @@
+<section class="pagina">
+  <h2>Bebidas</h2>
+  @if (carregando) {
+    <p role="status">Carregando bebidas...</p>
+  } @else if (erroLista) {
+    <div role="alert">
+      <p>Não foi possível carregar as bebidas.</p>
+      <button type="button" (click)="carregarBebidas()">Tentar novamente</button>
+    </div>
+  } @else if (bebidas.length === 0) {
+    <p>Nenhuma bebida cadastrada.</p>
+  } @else {
+    <div class="tabela">
+      <table>
+        <thead><tr><th>ID</th><th>Nome</th><th>Preço de venda</th><th>Preço de custo</th></tr></thead>
+        <tbody>
+          @for (bebida of bebidas; track bebida.id) {
+            <tr>
+              <td>{{ bebida.id }}</td><td>{{ bebida.nome }}</td>
+              <td>{{ bebida.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+              <td>{{ bebida.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
