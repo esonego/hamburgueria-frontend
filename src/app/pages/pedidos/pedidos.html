@@ -23,14 +23,14 @@
               <td>{{ pedido.cliente ? pedido.cliente.nome + ' ' + pedido.cliente.sobrenome : 'Sem cliente' }}</td>
               <td>{{ pedido.dataPedido | date:'dd/MM/yyyy HH:mm' }}</td>
               <td>{{ pedido.finalizado ? 'Finalizado' : 'Em andamento' }}</td>
-              <td class="acoes">
+              <td><div class="acoes">
                 <button type="button" (click)="abrirResumo(pedido.id)">Ver resumo</button>
                 @if (!pedido.finalizado) {
                   <button type="button" [disabled]="operando" (click)="abrirCadastro(pedido)">Editar</button>
                   <button type="button" [disabled]="operando" (click)="excluirPedido(pedido)">Excluir</button>
                   <button type="button" [disabled]="operando" (click)="finalizarPedido(pedido)">Finalizar</button>
                 }
-              </td>
+              </div></td>
             </tr>
           }
         </tbody>
@@ -39,7 +39,7 @@
   }
 </section>
 
-<dialog #modalResumo aria-labelledby="titulo-resumo">
+<dialog #modalResumo (cancel)="carregandoResumo && $event.preventDefault()" aria-labelledby="titulo-resumo">
   <div class="conteudo">
     <h3 id="titulo-resumo">Resumo do pedido</h3>
     @if (carregandoResumo) {
@@ -71,11 +71,11 @@
       }
       <p>Total {{ resumo.totalPedido | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</p>
     }
-    <div class="acoes"><button type="button" (click)="fecharResumo()">Fechar</button></div>
+    <div class="acoes"><button type="button" [disabled]="carregandoResumo" (click)="fecharResumo()">Fechar</button></div>
   </div>
 </dialog>
 
-<dialog #modalCadastro (cancel)="operando && $event.preventDefault()" aria-labelledby="titulo-cadastro">
+<dialog #modalCadastro (cancel)="operando || carregandoResumo ? $event.preventDefault() : null" aria-labelledby="titulo-cadastro">
   <div class="conteudo">
     <h3 id="titulo-cadastro">{{ pedidoEditando === null ? 'Novo pedido' : 'Editar pedido #' + pedidoEditando }}</h3>
     <div [formGroup]="formPedido">

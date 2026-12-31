@@ -56,4 +56,49 @@ describe('Pedidos', () => {
     confirmar.mockRestore();
     http.verify();
   });
+
+  it('mostra pedido finalizado sem ações de alteração', async () => {
+    const { fixture, http } = await preparar();
+    fixture.componentInstance.carregarPedidos();
+    http.expectOne(url + '/pedidos').flush([{
+      id: 8, cliente: null, dataPedido: '2026-12-30T12:00:00Z', finalizado: true,
+    }]);
+    fixture.detectChanges();
+    const texto = fixture.nativeElement.textContent;
+    expect(texto).toContain('Finalizado');
+    expect(texto).toContain('Sem cliente');
+    expect(texto).not.toContain('Finalizar');
+    http.verify();
+  });
+
+  it('preserva os itens ao editar e envia a lista completa', async () => {
+    const { component, http } = await preparar();
+    component.abrirCadastro({ id: 8, cliente: null, dataPedido: '', finalizado: false });
+    http.expectOne(url + '/lanches').flush([{ id: 4, nome: 'Lanche' }]);
+    http.expectOne(url + '/bebidas').flush([]);
+    http.expectOne(url + '/pedidos/8/resumo').flush({
+      pedido: { id: 8 }, itens: [{
+        id: 2, lanche: { id: 4, nome: 'Lanche' }, bebida: null,
+        quantidade: 2, adicionais: [{ id: 1, nome: 'Queijo' }],
+      }], totalPedido: 44,
+    });
+    component.salvarPedido();
+    const request = http.expectOne({ method: 'PUT', url: url + '/pedidos/8' });
+    expect(request.request.body).toEqual({ cliente: null });
+    request.flush({ id: 8 });
+    const item = http.expectOne({ method: 'PUT', url: url + '/itemPedidos/2' });
+    expect(item.request.body).toEqual({ pedido: { id: 8 }, lanche: { id: 4 }, quantidade: 2, adicionais: [1] });
+    item.flush({ id: 2 });
+    http.expectOne(url + '/pedidos').flush([]);
+    http.verify();
+  });
+
+  it('não exclui quando a confirmação é cancelada', async () => {
+    const { component, http } = await preparar();
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    component.excluirPedido({ id: 8, cliente: null, dataPedido: '', finalizado: false });
+    http.expectNone({ method: 'DELETE', url: url + '/pedidos/8' });
+    confirmar.mockRestore();
+    http.verify();
+  });
 });

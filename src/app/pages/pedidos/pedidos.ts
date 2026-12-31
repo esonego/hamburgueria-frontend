@@ -2,7 +2,8 @@ import { CurrencyPipe, DatePipe, registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize, forkJoin } from 'rxjs';
+import { concat, finalize, forkJoin, Observable, tap, toArray } from 'rxjs';
+import { ItemPedidosService } from '../../services/itempedidos';
 import { Lanches } from '../../interfaces/lanches';
 import { Bebidas } from '../../interfaces/bebidas';
 import { Adicionais } from '../../interfaces/adicionais';
@@ -16,6 +17,7 @@ import { PedidosService } from '../../services/pedidos';
 registerLocaleData(localePt, 'pt-BR');
 
 interface ItemCarrinho {
+  id?: number;
   tipo: 'lanche' | 'bebida';
   produtoId: number;
   nome: string;
@@ -54,6 +56,7 @@ export class PedidosComponent implements OnInit {
   erroOperacao = '';
   mensagem = '';
   itemEditando: number | null = null;
+  private itensOriginais: number[] = [];
   private consultaAdicionais = 0;
 
   @ViewChild('modalCadastro') modalCadastro!: ElementRef<HTMLDialogElement>;
@@ -66,6 +69,7 @@ export class PedidosComponent implements OnInit {
     private lanchesService: LanchesService,
     private bebidasService: BebidasService,
     private adicionaisService: AdicionaisService,
+    private itensService: ItemPedidosService,
   ) {
     this.formPedido = this.fb.group({ clienteId: [null, Validators.min(1)] });
     this.formItem = this.fb.group({
@@ -128,6 +132,7 @@ export class PedidosComponent implements OnInit {
     this.edicaoCarregada = !pedido;
     this.formPedido.reset({ clienteId: pedido?.cliente?.id ?? null });
     this.carrinho = [];
+    this.itensOriginais = [];
     this.limparItem();
     this.erroOperacao = '';
     this.mensagem = '';
@@ -141,7 +146,9 @@ export class PedidosComponent implements OnInit {
       })).subscribe({
         next: (resumo) => {
           this.edicaoCarregada = true;
+          this.itensOriginais = resumo.itens.map((item) => item.id);
           this.carrinho = resumo.itens.map((item) => ({
+            id: item.id,
             tipo: item.lanche ? 'lanche' : 'bebida',
             produtoId: (item.lanche ?? item.bebida)!.id,
             nome: (item.lanche ?? item.bebida)!.nome,
@@ -221,7 +228,10 @@ export class PedidosComponent implements OnInit {
       nomesAdicionais: this.adicionais.filter((a) => this.selecionados.includes(a.id)).map((a) => a.nome),
     };
     if (this.itemEditando === null) this.carrinho.push(item);
-    else this.carrinho[this.itemEditando] = item;
+    else {
+      item.id = this.carrinho[this.itemEditando].id;
+      this.carrinho[this.itemEditando] = item;
+    }
     this.limparItem();
   }
 
@@ -241,8 +251,24 @@ export class PedidosComponent implements OnInit {
       adicionais: item.adicionais,
     }));
     const dados: PedidoRequest = { cliente: clienteId === null ? null : { id: clienteId }, itens };
-    const requisicao = this.pedidoEditando === null
-      ? this.service.cadastrarPedido(dados) : this.service.editarPedido(this.pedidoEditando, dados);
+    let requisicao: Observable<unknown>;
+    if (this.pedidoEditando === null) {
+      requisicao = this.service.cadastrarPedido(dados);
+    } else {
+      const id = this.pedidoEditando;
+      const operacoes: Observable<unknown>[] = [
+        this.service.editarPedido(id, { cliente: dados.cliente }),
+      ];
+      this.carrinho.forEach((item, indice) => {
+        const entrada = { ...itens[indice], pedido: { id } };
+        operacoes.push(item.id === undefined
+          ? this.itensService.cadastrarItemPedido(entrada)
+          : this.itensService.editarItemPedido(item.id, entrada));
+      });
+      this.itensOriginais.filter((original) => !this.carrinho.some((item) => item.id === original))
+        .forEach((original) => operacoes.push(this.itensService.deletarItemPedido(original)));
+      requisicao = concat(...operacoes).pipe(toArray(), tap({ error: () => { this.resultadoIncerto = true; } }));
+    }
     this.executar(requisicao, () => {
       this.modalCadastro.nativeElement.close();
       this.mensagem = 'Pedido salvo com sucesso.';
@@ -250,7 +276,7 @@ export class PedidosComponent implements OnInit {
     });
   }
 
-  executar(requisicao: import('rxjs').Observable<unknown>, sucesso: () => void): void {
+  executar(requisicao: Observable<unknown>, sucesso: () => void): void {
     if (this.operando) return;
     this.operando = true;
     this.erroOperacao = '';
