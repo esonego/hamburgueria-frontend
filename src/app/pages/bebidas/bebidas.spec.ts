@@ -4,7 +4,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { BebidasComponent } from './bebidas';
 
 describe('Bebidas', () => {
-  it('consulta e apresenta as bebidas', async () => {
+  const url = 'http://localhost:8080/bebidas';
+  const bebida = { id: 1, nome: 'Bebida teste', precoVenda: 8, precoCusto: 4 };
+
+  async function preparar() {
     await TestBed.configureTestingModule({
       imports: [BebidasComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -12,11 +15,27 @@ describe('Bebidas', () => {
     const fixture = TestBed.createComponent(BebidasComponent);
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne({ method: 'GET', url: 'http://localhost:8080/bebidas' })
-      .flush([{ id: 1, nome: 'Bebida teste', precoVenda: 8, precoCusto: 4 }]);
+    http.expectOne({ method: 'GET', url }).flush([bebida]);
     fixture.detectChanges();
+    return { fixture, http, component: fixture.componentInstance };
+  }
+
+  it('consulta e apresenta as bebidas', async () => {
+    const { fixture, http } = await preparar();
     expect(fixture.nativeElement.textContent).toContain('Bebida teste');
     expect(fixture.nativeElement.textContent).toContain('8,00');
+    http.verify();
+  });
+
+  it('cadastra e atualiza a lista', async () => {
+    const { component, http } = await preparar();
+    component.modalBebida.nativeElement.close = () => {};
+    component.formBebida.setValue({ nome: 'Bebida nova', precoVenda: 8, precoCusto: 4 });
+    component.salvarBebida();
+    const request = http.expectOne({ method: 'POST', url });
+    expect(request.request.body.nome).toBe('Bebida nova');
+    request.flush(bebida);
+    http.expectOne({ method: 'GET', url }).flush([bebida]);
     http.verify();
   });
 });

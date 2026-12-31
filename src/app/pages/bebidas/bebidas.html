@@ -1,5 +1,9 @@
 <section class="pagina">
-  <h2>Bebidas</h2>
+  <div class="titulo">
+    <h2>Bebidas</h2>
+    <button class="principal" type="button" (click)="abrirModal()">Adicionar bebida</button>
+  </div>
+  @if (mensagem) { <p role="status">{{ mensagem }}</p> }
   @if (carregando) {
     <p role="status">Carregando bebidas...</p>
   } @else if (erroLista) {
@@ -26,3 +30,22 @@
     </div>
   }
 </section>
+
+<dialog #modalBebida (cancel)="salvando && $event.preventDefault()" aria-labelledby="titulo-bebida">
+  <div class="modal">
+    <h3 id="titulo-bebida">Nova bebida</h3>
+    <form [formGroup]="formBebida" (ngSubmit)="salvarBebida()">
+      <label for="nome">Nome</label>
+      <input id="nome" formControlName="nome" />
+      <label for="venda">Preço de venda</label>
+      <input id="venda" type="number" min="0" step="0.01" formControlName="precoVenda" />
+      <label for="custo">Preço de custo</label>
+      <input id="custo" type="number" min="0" step="0.01" formControlName="precoCusto" />
+      @if (erroSalvar) { <p role="alert">Não foi possível salvar a bebida.</p> }
+      <div class="acoes">
+        <button type="button" [disabled]="salvando" (click)="fecharModal()">Cancelar</button>
+        <button class="principal" type="submit" [disabled]="formBebida.invalid || salvando">Salvar</button>
+      </div>
+    </form>
+  </div>
+</dialog>

@@ -1,24 +1,37 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { CurrencyPipe, registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
-import { Bebidas } from '../../interfaces/bebidas';
+import { Bebidas, BebidaRequest } from '../../interfaces/bebidas';
 import { BebidasService } from '../../services/bebidas';
 
 registerLocaleData(localePt, 'pt-BR');
 
 @Component({
   selector: 'app-bebidas',
-  imports: [CurrencyPipe],
+  imports: [CurrencyPipe, ReactiveFormsModule],
   templateUrl: './bebidas.html',
   styleUrl: './bebidas.scss',
 })
 export class BebidasComponent implements OnInit {
   bebidas: Bebidas[] = [];
+  formBebida: FormGroup;
   carregando = false;
   erroLista = false;
+  salvando = false;
+  erroSalvar = false;
+  mensagem = '';
+  @ViewChild('modalBebida') modalBebida!: ElementRef<HTMLDialogElement>;
 
-  constructor(private bebidasService: BebidasService, private cdr: ChangeDetectorRef) {}
+  constructor(private bebidasService: BebidasService, private fb: FormBuilder,
+              private cdr: ChangeDetectorRef) {
+    this.formBebida = this.fb.group({
+      nome: ['', [Validators.required, Validators.pattern(/\S/)]],
+      precoVenda: [null, [Validators.required, Validators.min(0)]],
+      precoCusto: [null, [Validators.required, Validators.min(0)]],
+    });
+  }
 
   ngOnInit(): void {
     this.carregarBebidas();
@@ -33,6 +46,37 @@ export class BebidasComponent implements OnInit {
     })).subscribe({
       next: (dados) => (this.bebidas = dados),
       error: () => (this.erroLista = true),
+    });
+  }
+
+  abrirModal(): void {
+    this.erroSalvar = false;
+    this.formBebida.reset({ nome: '', precoVenda: null, precoCusto: null });
+    this.modalBebida.nativeElement.showModal();
+  }
+
+  fecharModal(): void {
+    if (!this.salvando) this.modalBebida.nativeElement.close();
+  }
+
+  salvarBebida(): void {
+    if (this.formBebida.invalid || this.salvando) return;
+    const valores: BebidaRequest = this.formBebida.value;
+    const bebida = { ...valores, nome: valores.nome.trim() };
+    this.salvando = true;
+    this.erroSalvar = false;
+    this.mensagem = '';
+    const requisicao = this.bebidasService.cadastrarBebida(bebida);
+    requisicao.pipe(finalize(() => {
+      this.salvando = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: () => {
+        this.mensagem = 'Bebida cadastrada com sucesso.';
+        this.modalBebida.nativeElement.close();
+        this.carregarBebidas();
+      },
+      error: () => (this.erroSalvar = true),
     });
   }
 }
