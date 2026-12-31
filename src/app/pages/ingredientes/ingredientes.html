@@ -1,4 +1,4 @@
-<dialog #modal aria-labelledby="titulo-ingredientes">
+<dialog #modal (cancel)="salvando || excluindo ? $event.preventDefault() : null" aria-labelledby="titulo-ingredientes">
   <div class="conteudo">
     <h3 id="titulo-ingredientes">Ingredientes — {{ lanche?.nome }}</h3>
     <button type="button" class="principal" (click)="abrirFormulario()">Adicionar ingredientes</button>

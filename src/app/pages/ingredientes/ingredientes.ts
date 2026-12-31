@@ -16,6 +16,7 @@ export class IngredientesComponent {
   ingredientes: Ingredientes[] = [];
   carregando = false;
   erroLista = false;
+  private consulta = 0;
   @ViewChild('modal') modal!: ElementRef<HTMLDialogElement>;
   @ViewChild('formModal') formModal!: ElementRef<HTMLDialogElement>;
   formIngrediente: FormGroup;
@@ -43,14 +44,16 @@ export class IngredientesComponent {
 
   carregar(): void {
     if (!this.lanche) return;
+    const consulta = ++this.consulta;
     this.carregando = true;
     this.erroLista = false;
     this.service.getIngredientes(this.lanche.id).pipe(finalize(() => {
+      if (consulta !== this.consulta) return;
       this.carregando = false;
       this.cdr.markForCheck();
     })).subscribe({
-      next: (dados) => (this.ingredientes = dados),
-      error: () => (this.erroLista = true),
+      next: (dados) => { if (consulta === this.consulta) this.ingredientes = dados; },
+      error: () => { if (consulta === this.consulta) this.erroLista = true; },
     });
   }
 

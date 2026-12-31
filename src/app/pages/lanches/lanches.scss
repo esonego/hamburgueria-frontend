@@ -159,3 +159,13 @@ dialog {
 .texto-excluir {
   margin-top: 12px;
 }
+
+.acoes-lanche {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .acoes-lanche {
+    gap: 6px;
+  }
+}

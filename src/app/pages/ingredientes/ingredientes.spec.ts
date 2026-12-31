@@ -67,4 +67,16 @@ describe('Ingredientes', () => {
     http.expectOne((req) => req.url === url).flush([]);
     http.verify();
   });
+
+  it('ignora respostas antigas ao trocar o lanche', async () => {
+    const { component, http } = await preparar();
+    component.abrir(lanche);
+    const antiga = http.expectOne((req) => req.params.get('lancheId') === '1');
+    component.abrir({ ...lanche, id: 3 });
+    const nova = http.expectOne((req) => req.params.get('lancheId') === '3');
+    nova.flush([{ ...ingrediente, id: 4, ingredientes: 'Tomate' }]);
+    antiga.flush([ingrediente]);
+    expect(component.ingredientes[0].ingredientes).toBe('Tomate');
+    http.verify();
+  });
 });
