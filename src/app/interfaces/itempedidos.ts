@@ -4,6 +4,7 @@ import { Bebidas } from './bebidas';
 
 export interface ItemPedidos {
   id: number;
+  valorAtual: number | null;
   pedido: Pedidos;
   lanche: Pick<Lanches, 'id' | 'nome' | 'precoVenda' | 'precoCusto'>;
   bebida: Bebidas;

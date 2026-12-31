@@ -1,0 +1,52 @@
+<section class="pagina">
+  <h2>Pedidos</h2>
+  @if (carregando) {
+    <p role="status">Carregando pedidos...</p>
+  } @else if (erroLista) {
+    <p role="alert">Não foi possível carregar os pedidos.</p>
+    <button type="button" (click)="carregarPedidos()">Tentar novamente</button>
+  } @else if (pedidos.length === 0) {
+    <p>Nenhum pedido cadastrado.</p>
+  } @else {
+    <div class="tabela">
+      <table>
+        <thead><tr><th>ID</th><th>Cliente</th><th>Data</th><th>Ações</th></tr></thead>
+        <tbody>
+          @for (pedido of pedidos; track pedido.id) {
+            <tr>
+              <td>{{ pedido.id }}</td>
+              <td>{{ pedido.cliente.nome }} {{ pedido.cliente.sobrenome }}</td>
+              <td>{{ pedido.dataPedido | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td><button type="button" (click)="abrirResumo(pedido.id)">Ver resumo</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<dialog #modalResumo aria-labelledby="titulo-resumo">
+  <div class="conteudo">
+    <h3 id="titulo-resumo">Resumo do pedido</h3>
+    @if (carregandoResumo) {
+      <p role="status">Carregando resumo...</p>
+    } @else if (erroResumo) {
+      <p role="alert">Não foi possível carregar o resumo do pedido.</p>
+    } @else if (resumo) {
+      <p>Pedido #{{ resumo.pedido.id }}</p>
+      <p>Cliente {{ resumo.pedido.cliente.nome }} {{ resumo.pedido.cliente.sobrenome }}</p>
+      @if (resumo.itens.length === 0) {
+        <p>Nenhum item cadastrado.</p>
+      } @else {
+        <ul>
+          @for (item of resumo.itens; track item.id) {
+            <li>{{ item.lanche.nome }} e {{ item.bebida.nome }} — {{ item.valorAtual === null ? 'Indisponível' : (item.valorAtual | currency:'BRL':'symbol':'1.2-2':'pt-BR') }}</li>
+          }
+        </ul>
+      }
+      <p>Total atual {{ resumo.totalAtual === null ? 'Indisponível' : (resumo.totalAtual | currency:'BRL':'symbol':'1.2-2':'pt-BR') }}</p>
+    }
+    <div class="acoes"><button type="button" (click)="fecharResumo()">Fechar</button></div>
+  </div>
+</dialog>

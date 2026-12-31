@@ -1,6 +1,5 @@
 import { Clientes } from './clientes';
-import { Lanches } from './lanches';
-import { Bebidas } from './bebidas';
+import { ItemPedidos } from './itempedidos';
 
 export interface Pedidos {
   id: number;
@@ -14,11 +13,6 @@ export interface PedidoRequest {
 
 export interface PedidosResumo {
   pedido: Pedidos;
-  itens: {
-    id: number;
-    pedido: Pedidos;
-    lanche: Pick<Lanches, 'id' | 'nome' | 'precoVenda' | 'precoCusto'>;
-    bebida: Bebidas;
-  }[];
-  totalAtual: number;
+  itens: ItemPedidos[];
+  totalAtual: number | null;
 }
