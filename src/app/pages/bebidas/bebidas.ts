@@ -23,6 +23,10 @@ export class BebidasComponent implements OnInit {
   erroSalvar = false;
   mensagem = '';
   bebidaEditando: number | null = null;
+  bebidaExcluir: Bebidas | null = null;
+  excluindo = false;
+  erroExcluir = false;
+  @ViewChild('modalExcluir') modalExcluir!: ElementRef<HTMLDialogElement>;
   @ViewChild('modalBebida') modalBebida!: ElementRef<HTMLDialogElement>;
 
   constructor(private bebidasService: BebidasService, private fb: FormBuilder,
@@ -83,6 +87,34 @@ export class BebidasComponent implements OnInit {
         this.carregarBebidas();
       },
       error: () => (this.erroSalvar = true),
+    });
+  }
+
+  abrirExcluir(bebida: Bebidas): void {
+    this.bebidaExcluir = bebida;
+    this.erroExcluir = false;
+    this.modalExcluir.nativeElement.showModal();
+  }
+
+  fecharExcluir(): void {
+    if (!this.excluindo) this.modalExcluir.nativeElement.close();
+  }
+
+  excluirBebida(): void {
+    if (!this.bebidaExcluir || this.excluindo) return;
+    this.excluindo = true;
+    this.erroExcluir = false;
+    this.mensagem = '';
+    this.bebidasService.deletarBebida(this.bebidaExcluir.id).pipe(finalize(() => {
+      this.excluindo = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: () => {
+        this.mensagem = 'Bebida excluída com sucesso.';
+        this.modalExcluir.nativeElement.close();
+        this.carregarBebidas();
+      },
+      error: () => (this.erroExcluir = true),
     });
   }
 }

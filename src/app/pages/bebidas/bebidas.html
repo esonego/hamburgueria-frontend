@@ -25,6 +25,7 @@
               <td>{{ bebida.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
               <td class="acoes">
                 <button type="button" (click)="abrirModal(bebida)">Editar</button>
+                <button type="button" (click)="abrirExcluir(bebida)">Excluir</button>
               </td>
             </tr>
           }
@@ -50,5 +51,17 @@
         <button class="principal" type="submit" [disabled]="formBebida.invalid || salvando">Salvar</button>
       </div>
     </form>
+  </div>
+</dialog>
+
+<dialog #modalExcluir (cancel)="excluindo && $event.preventDefault()" aria-labelledby="titulo-excluir">
+  <div class="modal">
+    <h3 id="titulo-excluir">Excluir bebida</h3>
+    <p>Deseja excluir {{ bebidaExcluir?.nome }}?</p>
+    @if (erroExcluir) { <p role="alert">Não foi possível excluir a bebida.</p> }
+    <div class="acoes">
+      <button type="button" [disabled]="excluindo" (click)="fecharExcluir()">Cancelar</button>
+      <button class="principal" type="button" [disabled]="excluindo" (click)="excluirBebida()">Confirmar exclusão</button>
+    </div>
   </div>
 </dialog>

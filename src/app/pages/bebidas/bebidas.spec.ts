@@ -50,4 +50,18 @@ describe('Bebidas', () => {
     http.expectOne({ method: 'GET', url }).flush([bebida]);
     http.verify();
   });
+
+  it('exclui somente após confirmar', async () => {
+    const { component, http } = await preparar();
+    component.modalExcluir.nativeElement.showModal = () => {};
+    component.modalExcluir.nativeElement.close = () => {};
+    component.abrirExcluir(bebida);
+    http.expectNone({ method: 'DELETE', url: `${url}/1` });
+    component.fecharExcluir();
+    http.expectNone({ method: 'DELETE', url: `${url}/1` });
+    component.excluirBebida();
+    http.expectOne({ method: 'DELETE', url: `${url}/1` }).flush(null);
+    http.expectOne({ method: 'GET', url }).flush([]);
+    http.verify();
+  });
 });
