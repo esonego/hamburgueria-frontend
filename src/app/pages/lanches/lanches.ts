@@ -3,6 +3,7 @@ import localePt from '@angular/common/locales/pt';
 import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { IngredientesComponent } from '../ingredientes/ingredientes';
 import { LanchesService } from '../../services/lanches';
 import { Lanches, NovoLanche } from '../../interfaces/lanches';
 
@@ -10,7 +11,7 @@ registerLocaleData(localePt, 'pt-BR');
 
 @Component({
   selector: 'app-lanches',
-  imports: [ReactiveFormsModule, CurrencyPipe],
+  imports: [ReactiveFormsModule, CurrencyPipe, IngredientesComponent],
   templateUrl: './lanches.html',
   styleUrl: './lanches.scss',
 })

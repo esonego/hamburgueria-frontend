@@ -1,0 +1,22 @@
+<dialog #modal aria-labelledby="titulo-ingredientes">
+  <div class="conteudo">
+    <h3 id="titulo-ingredientes">Ingredientes — {{ lanche?.nome }}</h3>
+    @if (carregando) {
+      <p role="status">Carregando ingredientes...</p>
+    } @else if (erroLista) {
+      <p role="alert">Não foi possível carregar os ingredientes.</p>
+      <button type="button" (click)="carregar()">Tentar novamente</button>
+    } @else if (ingredientes.length === 0) {
+      <p>Nenhum ingrediente cadastrado.</p>
+    } @else {
+      <ul>
+        @for (ingrediente of ingredientes; track ingrediente.id) {
+          <li>
+            <span>{{ ingrediente.ingredientes }}</span>
+          </li>
+        }
+      </ul>
+    }
+    <div class="acoes"><button type="button" (click)="fechar()">Fechar</button></div>
+  </div>
+</dialog>

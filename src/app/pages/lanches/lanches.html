@@ -40,6 +40,7 @@
               <td>{{ lanche.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
               <td>
                 <div class="acoes-lanche">
+                  <button type="button" (click)="ingredientes.abrir(lanche)">Ingredientes</button>
                   <button type="button" (click)="abrirModalProdutos(lanche)"
                           [attr.aria-label]="'Editar ' + lanche.nome">Editar</button>
                   <button type="button" (click)="abrirModalExcluir(lanche)"
@@ -101,3 +102,5 @@
     </div>
   </div>
 </dialog>
+
+<app-ingredientes #ingredientes></app-ingredientes>
