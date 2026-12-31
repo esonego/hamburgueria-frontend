@@ -31,4 +31,16 @@ describe('Ingredientes', () => {
     expect(fixture.nativeElement.textContent).toContain('Queijo');
     http.verify();
   });
+
+  it('cadastra ingredientes para o lanche', async () => {
+    const { component, http } = await preparar();
+    component.formModal.nativeElement.close = () => {};
+    component.formIngrediente.setValue({ ingredientes: 'Tomate' });
+    component.salvar();
+    const request = http.expectOne({ method: 'POST', url });
+    expect(request.request.body).toEqual({ lanche: { id: 1 }, ingredientes: 'Tomate' });
+    request.flush(ingrediente);
+    http.expectOne((req) => req.url === url && req.params.get('lancheId') === '1').flush([ingrediente]);
+    http.verify();
+  });
 });

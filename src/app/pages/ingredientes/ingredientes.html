@@ -1,6 +1,8 @@
 <dialog #modal aria-labelledby="titulo-ingredientes">
   <div class="conteudo">
     <h3 id="titulo-ingredientes">Ingredientes — {{ lanche?.nome }}</h3>
+    <button type="button" class="principal" (click)="abrirFormulario()">Adicionar ingredientes</button>
+    @if (mensagem) { <p role="status">{{ mensagem }}</p> }
     @if (carregando) {
       <p role="status">Carregando ingredientes...</p>
     } @else if (erroLista) {
@@ -18,5 +20,20 @@
       </ul>
     }
     <div class="acoes"><button type="button" (click)="fechar()">Fechar</button></div>
+  </div>
+</dialog>
+
+<dialog #formModal (cancel)="salvando && $event.preventDefault()" aria-labelledby="titulo-form">
+  <div class="conteudo">
+    <h3 id="titulo-form">Adicionar ingredientes</h3>
+    <form [formGroup]="formIngrediente" (ngSubmit)="salvar()">
+      <label for="texto-ingredientes">Ingredientes</label>
+      <input id="texto-ingredientes" formControlName="ingredientes" />
+      @if (erroSalvar) { <p role="alert">Não foi possível salvar os ingredientes.</p> }
+      <div class="acoes">
+        <button type="button" [disabled]="salvando" (click)="fecharFormulario()">Cancelar</button>
+        <button type="submit" class="principal" [disabled]="formIngrediente.invalid || salvando">Salvar</button>
+      </div>
+    </form>
   </div>
 </dialog>
