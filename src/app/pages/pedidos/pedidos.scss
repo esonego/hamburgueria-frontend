@@ -36,6 +36,8 @@ dialog {
   border-radius: 6px;
   padding: 0;
   width: min(460px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
 
   &::backdrop { background: rgba(0, 0, 0, 0.45); }
 }
@@ -76,7 +78,78 @@ input, select {
   justify-content: flex-end;
 }
 
-dialog {
-  max-height: calc(100% - 32px);
-  overflow-y: auto;
+dialog[aria-labelledby='titulo-cadastro'] {
+  width: min(720px, calc(100% - 32px));
+  max-width: calc(100% - 24px);
+
+  button:disabled {
+    opacity: 0.55;
+  }
+
+  .conteudo {
+    padding: clamp(16px, 3vw, 24px);
+  }
+
+  .campo-cliente, .campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .campo-cliente {
+    margin-top: 16px;
+  }
+
+  form {
+    margin: 20px 0;
+    gap: 12px;
+  }
+
+  .campos-item {
+    display: grid;
+    grid-template-columns: 1fr 1.5fr 0.75fr;
+    gap: 12px;
+  }
+
+  input, select {
+    min-width: 0;
+  }
+
+  .adicional input {
+    width: auto;
+  }
+
+  h4 {
+    border-top: 1px solid #ddd;
+    padding-top: 16px;
+  }
+
+  .itens-carrinho {
+    list-style: none;
+    padding: 0;
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid #ddd;
+      overflow-wrap: anywhere;
+    }
+
+    .acoes { margin-top: 0; }
+  }
+}
+
+@media (max-width: 560px) {
+  dialog[aria-labelledby='titulo-cadastro'] {
+    width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+
+    .campos-item {
+      grid-template-columns: 1fr;
+    }
+  }
 }

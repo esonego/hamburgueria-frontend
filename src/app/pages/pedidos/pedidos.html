@@ -78,7 +78,7 @@
 <dialog #modalCadastro (cancel)="operando || carregandoResumo ? $event.preventDefault() : null" aria-labelledby="titulo-cadastro">
   <div class="conteudo">
     <h3 id="titulo-cadastro">{{ pedidoEditando === null ? 'Novo pedido' : 'Editar pedido #' + pedidoEditando }}</h3>
-    <div [formGroup]="formPedido">
+    <div class="campo-cliente" [formGroup]="formPedido">
       <label for="cliente-id">ID do cliente (opcional)</label>
       <input id="cliente-id" type="number" min="1" step="1" formControlName="clienteId" />
     </div>
@@ -93,20 +93,28 @@
       <button type="button" (click)="carregarProdutos()">Tentar novamente</button>
     } @else {
       <form [formGroup]="formItem" (ngSubmit)="adicionarItem()">
-        <label for="tipo">Tipo de produto</label>
-        <select id="tipo" formControlName="tipo">
-          <option value="lanche">Lanche</option>
-          <option value="bebida">Bebida</option>
-        </select>
-        <label for="produto">Produto</label>
-        <select id="produto" formControlName="produtoId">
-          <option [ngValue]="null">Selecione</option>
-          @for (produto of formItem.value.tipo === 'lanche' ? lanches : bebidas; track produto.id) {
-            <option [ngValue]="produto.id">{{ produto.nome }}</option>
-          }
-        </select>
-        <label for="quantidade">Quantidade</label>
-        <input id="quantidade" type="number" min="1" step="1" formControlName="quantidade" />
+        <div class="campos-item">
+          <div class="campo">
+            <label for="tipo">Tipo de produto</label>
+            <select id="tipo" formControlName="tipo">
+              <option value="lanche">Lanche</option>
+              <option value="bebida">Bebida</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="produto">Produto</label>
+            <select id="produto" formControlName="produtoId">
+              <option [ngValue]="null">Selecione</option>
+              @for (produto of formItem.value.tipo === 'lanche' ? lanches : bebidas; track produto.id) {
+                <option [ngValue]="produto.id">{{ produto.nome }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="quantidade">Quantidade</label>
+            <input id="quantidade" type="number" min="1" step="1" formControlName="quantidade" />
+          </div>
+        </div>
         @if (carregandoAdicionais) { <p role="status">Carregando adicionais...</p> }
         @if (erroAdicionais) {
           <p role="alert">Não foi possível carregar os adicionais.</p>
@@ -119,20 +127,24 @@
             {{ adicional.nome }} — {{ adicional.preco | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}
           </label>
         }
-        <button type="submit" [disabled]="formItem.invalid || carregandoAdicionais || erroAdicionais">
-          {{ itemEditando === null ? 'Adicionar item' : 'Atualizar item' }}
-        </button>
-        @if (itemEditando !== null) {
-          <button type="button" (click)="limparItem()">Cancelar edição do item</button>
-        }
+        <div class="acoes">
+          @if (itemEditando !== null) {
+            <button type="button" (click)="limparItem()">Cancelar edição do item</button>
+          }
+          <button type="submit" [disabled]="formItem.invalid || carregandoAdicionais || erroAdicionais">
+            {{ itemEditando === null ? 'Adicionar item' : 'Atualizar item' }}
+          </button>
+        </div>
       </form>
       <h4>Itens do pedido</h4>
       @if (carrinho.length === 0) { <p>Nenhum item selecionado.</p> }
-      <ul>
+      <ul class="itens-carrinho">
         @for (item of carrinho; track $index) {
           <li>
-            {{ item.quantidade }} × {{ item.nome }}
-            @if (item.nomesAdicionais.length) { — {{ item.nomesAdicionais.join(', ') }} }
+            <span>
+              {{ item.quantidade }} × {{ item.nome }}
+              @if (item.nomesAdicionais.length) { — {{ item.nomesAdicionais.join(', ') }} }
+            </span>
             <div class="acoes">
               <button type="button" (click)="editarItem($index)">Editar</button>
               <button type="button" (click)="removerItem($index)">Remover</button>
