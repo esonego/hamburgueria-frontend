@@ -22,6 +22,7 @@ export class IngredientesComponent {
   salvando = false;
   erroSalvar = false;
   mensagem = '';
+  ingredienteEditando: number | null = null;
 
   constructor(private service: IngredientesService, private cdr: ChangeDetectorRef, private fb: FormBuilder) {
     this.formIngrediente = this.fb.group({
@@ -53,9 +54,10 @@ export class IngredientesComponent {
     this.modal.nativeElement.close();
   }
 
-  abrirFormulario(): void {
+  abrirFormulario(ingrediente?: Ingredientes): void {
     this.erroSalvar = false;
-    this.formIngrediente.reset({ ingredientes: '' });
+    this.ingredienteEditando = ingrediente?.id ?? null;
+    this.formIngrediente.reset({ ingredientes: ingrediente?.ingredientes ?? '' });
     this.formModal.nativeElement.showModal();
   }
 
@@ -72,7 +74,9 @@ export class IngredientesComponent {
     this.salvando = true;
     this.erroSalvar = false;
     this.mensagem = '';
-    const requisicao = this.service.cadastrarIngrediente(dados);
+    const id = this.ingredienteEditando;
+    const requisicao = id === null ? this.service.cadastrarIngrediente(dados)
+      : this.service.editarIngrediente(id, dados);
     requisicao.pipe(finalize(() => {
       this.salvando = false;
       this.cdr.markForCheck();

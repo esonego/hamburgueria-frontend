@@ -43,4 +43,16 @@ describe('Ingredientes', () => {
     http.expectOne((req) => req.url === url && req.params.get('lancheId') === '1').flush([ingrediente]);
     http.verify();
   });
+
+  it('edita os ingredientes selecionados', async () => {
+    const { component, http } = await preparar();
+    component.formModal.nativeElement.showModal = () => {};
+    component.formModal.nativeElement.close = () => {};
+    component.abrirFormulario(ingrediente);
+    expect(component.formIngrediente.value.ingredientes).toBe('Queijo');
+    component.salvar();
+    http.expectOne({ method: 'PUT', url: `${url}/2` }).flush(ingrediente);
+    http.expectOne((req) => req.url === url).flush([ingrediente]);
+    http.verify();
+  });
 });

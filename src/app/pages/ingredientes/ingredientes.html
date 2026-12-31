@@ -15,6 +15,9 @@
         @for (ingrediente of ingredientes; track ingrediente.id) {
           <li>
             <span>{{ ingrediente.ingredientes }}</span>
+            <div class="acoes">
+              <button type="button" (click)="abrirFormulario(ingrediente)">Editar</button>
+            </div>
           </li>
         }
       </ul>
@@ -25,7 +28,7 @@
 
 <dialog #formModal (cancel)="salvando && $event.preventDefault()" aria-labelledby="titulo-form">
   <div class="conteudo">
-    <h3 id="titulo-form">Adicionar ingredientes</h3>
+    <h3 id="titulo-form">{{ ingredienteEditando === null ? 'Adicionar ingredientes' : 'Editar ingredientes' }}</h3>
     <form [formGroup]="formIngrediente" (ngSubmit)="salvar()">
       <label for="texto-ingredientes">Ingredientes</label>
       <input id="texto-ingredientes" formControlName="ingredientes" />
