@@ -17,6 +17,7 @@
             <span>{{ ingrediente.ingredientes }}</span>
             <div class="acoes">
               <button type="button" (click)="abrirFormulario(ingrediente)">Editar</button>
+              <button type="button" (click)="abrirExcluir(ingrediente)">Excluir</button>
             </div>
           </li>
         }
@@ -38,5 +39,17 @@
         <button type="submit" class="principal" [disabled]="formIngrediente.invalid || salvando">Salvar</button>
       </div>
     </form>
+  </div>
+</dialog>
+
+<dialog #excluirModal (cancel)="excluindo && $event.preventDefault()" aria-labelledby="titulo-excluir">
+  <div class="conteudo">
+    <h3 id="titulo-excluir">Excluir ingredientes</h3>
+    <p>Deseja excluir {{ ingredienteExcluir?.ingredientes }}?</p>
+    @if (erroExcluir) { <p role="alert">Não foi possível excluir os ingredientes.</p> }
+    <div class="acoes">
+      <button type="button" [disabled]="excluindo" (click)="fecharExcluir()">Cancelar</button>
+      <button type="button" class="principal" [disabled]="excluindo" (click)="excluir()">Confirmar exclusão</button>
+    </div>
   </div>
 </dialog>

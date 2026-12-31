@@ -55,4 +55,16 @@ describe('Ingredientes', () => {
     http.expectOne((req) => req.url === url).flush([ingrediente]);
     http.verify();
   });
+
+  it('confirma a exclusão antes de enviar DELETE', async () => {
+    const { component, http } = await preparar();
+    component.excluirModal.nativeElement.showModal = () => {};
+    component.excluirModal.nativeElement.close = () => {};
+    component.abrirExcluir(ingrediente);
+    http.expectNone({ method: 'DELETE', url: `${url}/2` });
+    component.excluir();
+    http.expectOne({ method: 'DELETE', url: `${url}/2` }).flush(null);
+    http.expectOne((req) => req.url === url).flush([]);
+    http.verify();
+  });
 });

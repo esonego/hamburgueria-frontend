@@ -23,6 +23,10 @@ export class IngredientesComponent {
   erroSalvar = false;
   mensagem = '';
   ingredienteEditando: number | null = null;
+  @ViewChild('excluirModal') excluirModal!: ElementRef<HTMLDialogElement>;
+  ingredienteExcluir: Ingredientes | null = null;
+  excluindo = false;
+  erroExcluir = false;
 
   constructor(private service: IngredientesService, private cdr: ChangeDetectorRef, private fb: FormBuilder) {
     this.formIngrediente = this.fb.group({
@@ -87,6 +91,34 @@ export class IngredientesComponent {
         this.carregar();
       },
       error: () => (this.erroSalvar = true),
+    });
+  }
+
+  abrirExcluir(ingrediente: Ingredientes): void {
+    this.ingredienteExcluir = ingrediente;
+    this.erroExcluir = false;
+    this.excluirModal.nativeElement.showModal();
+  }
+
+  fecharExcluir(): void {
+    if (!this.excluindo) this.excluirModal.nativeElement.close();
+  }
+
+  excluir(): void {
+    if (!this.ingredienteExcluir || this.excluindo) return;
+    this.excluindo = true;
+    this.erroExcluir = false;
+    this.mensagem = '';
+    this.service.deletarIngrediente(this.ingredienteExcluir.id).pipe(finalize(() => {
+      this.excluindo = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: () => {
+        this.mensagem = 'Ingredientes excluídos com sucesso.';
+        this.excluirModal.nativeElement.close();
+        this.carregar();
+      },
+      error: () => (this.erroExcluir = true),
     });
   }
 }
