@@ -169,3 +169,17 @@ dialog {
     gap: 6px;
   }
 }
+
+.ingredientes {
+  border: 1px solid #ddd;
+  padding: 10px;
+  min-width: 0;
+}
+
+.campo-ingrediente {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  input { min-width: 0; }
+}

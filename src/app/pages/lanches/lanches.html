@@ -40,7 +40,7 @@
               <td>{{ lanche.precoCusto | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
               <td>
                 <div class="acoes-lanche">
-                  <button type="button" (click)="ingredientes.abrir(lanche)">Ingredientes</button>
+
                   <button type="button" (click)="abrirModalProdutos(lanche)"
                           [attr.aria-label]="'Editar ' + lanche.nome">Editar</button>
                   <button type="button" (click)="abrirModalExcluir(lanche)"
@@ -70,13 +70,32 @@
       <label for="precoCusto">Preço de custo</label>
       <input id="precoCusto" type="number" step="0.01" min="0" formControlName="precoCusto" />
 
+      @if (carregandoIngredientes) {
+        <p role="status">Carregando ingredientes...</p>
+      } @else if (erroIngredientes) {
+        <p role="alert">Não foi possível carregar os ingredientes.</p>
+        <button type="button" (click)="carregarIngredientes(lancheEditando!)">Tentar novamente</button>
+      } @else {
+        <fieldset class="ingredientes">
+          <legend>Ingredientes</legend>
+          @for (item of ingredientes; track $index) {
+            <div class="campo-ingrediente">
+              <input #textoIngrediente [value]="item.texto" (input)="item.texto = textoIngrediente.value"
+                     aria-label="Ingredientes do lanche" placeholder="Ex. pão, carne, queijo" />
+              <button type="button" (click)="removerCampoIngrediente($index)">Remover</button>
+            </div>
+          }
+          <button type="button" (click)="adicionarCampoIngrediente()">Adicionar ingredientes</button>
+        </fieldset>
+      }
+
       @if (erroSalvar) {
         <p class="erro" role="alert">Não foi possível salvar o lanche. Tente novamente.</p>
       }
 
       <div class="acoes-modal">
         <button type="button" [disabled]="salvando" (click)="fecharModalProdutos()">Fechar</button>
-        <button class="botao-principal" type="submit" [disabled]="formLanche.invalid || salvando">
+        <button class="botao-principal" type="submit" [disabled]="formLanche.invalid || salvando || carregandoIngredientes || erroIngredientes">
           {{ salvando ? 'Salvando...' : (lancheEditando === null ? 'Cadastrar lanche' : 'Salvar alterações') }}
         </button>
       </div>
@@ -103,4 +122,4 @@
   </div>
 </dialog>
 
-<app-ingredientes #ingredientes></app-ingredientes>
+

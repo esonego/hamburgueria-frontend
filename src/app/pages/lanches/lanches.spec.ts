@@ -21,7 +21,10 @@ describe('Lanches', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    TestBed.resetTestingModule();
+  });
 
   it('mostra os lanches e preços recebidos', () => {
     expect(fixture.nativeElement.textContent).toContain('Carregando lanches');
@@ -52,6 +55,7 @@ describe('Lanches', () => {
     const request = http.expectOne({ method: 'POST', url });
     expect(request.request.body.nome).toBe('Lanche teste');
     request.flush(null, { status: 500, statusText: 'Erro' });
+    http.expectOne(url).flush([]);
     expect(component.erroSalvar).toBe(true);
     expect(component.salvando).toBe(false);
     expect(component.formLanche.value.nome).toBe(' Lanche teste ');
@@ -72,12 +76,46 @@ describe('Lanches', () => {
     return dialogo;
   }
 
+  it('cadastra os ingredientes após receber o id do lanche', () => {
+    http.expectOne(url).flush([]);
+    prepararDialogo('dialog[aria-labelledby="titulo-modal"]');
+    component.abrirModalProdutos();
+    component.formLanche.setValue({ nome: 'Lanche teste', precoVenda: 20, precoCusto: 10 });
+    component.ingredientes = [{ texto: ' pão ' }, { texto: 'carne' }];
+    component.salvarProduto();
+    http.expectOne({ method: 'POST', url }).flush(lanche);
+    const ingredienteUrl = 'http://localhost:8080/ingredientes';
+    const primeiro = http.expectOne({ method: 'POST', url: ingredienteUrl });
+    expect(primeiro.request.body).toEqual({ lanche: { id: 1 }, ingredientes: 'pão' });
+    primeiro.flush({ id: 2, ingredientes: 'pão' });
+    http.expectOne({ method: 'POST', url: ingredienteUrl }).flush({ id: 3, ingredientes: 'carne' });
+    http.expectOne(url).flush([lanche]);
+    expect(component.mensagem).toContain('cadastrado');
+  });
+
+  it('carrega e atualiza os ingredientes na edição', () => {
+    http.expectOne(url).flush([lanche]);
+    prepararDialogo('dialog[aria-labelledby="titulo-modal"]');
+    component.abrirModalProdutos(lanche);
+    http.expectOne('http://localhost:8080/ingredientes?lancheId=1')
+      .flush([{ id: 2, lanche, ingredientes: 'pão' }]);
+    expect(component.ingredientes).toEqual([{ id: 2, texto: 'pão' }]);
+    component.ingredientes[0].texto = 'pão integral';
+    component.salvarProduto();
+    http.expectOne({ method: 'PUT', url: `${url}/1` }).flush(lanche);
+    const request = http.expectOne({ method: 'PUT', url: 'http://localhost:8080/ingredientes/2' });
+    expect(request.request.body).toEqual({ lanche: { id: 1 }, ingredientes: 'pão integral' });
+    request.flush({ id: 2, ingredientes: 'pão integral' });
+    http.expectOne(url).flush([lanche]);
+  });
+
   it('preenche o modal, envia PUT e recarrega a lista após editar', () => {
     http.expectOne(url).flush([lanche]);
     fixture.detectChanges();
     const dialogo = prepararDialogo('dialog[aria-labelledby="titulo-modal"]');
     const botao = fixture.nativeElement.querySelector('[aria-label="Editar Lanche teste"]');
     botao.click();
+    http.expectOne('http://localhost:8080/ingredientes?lancheId=1').flush([]);
     fixture.detectChanges();
     expect(dialogo.open).toBe(true);
     expect(component.formLanche.value).toEqual({

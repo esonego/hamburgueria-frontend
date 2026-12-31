@@ -2,8 +2,9 @@ import { CurrencyPipe, registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
 import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
-import { IngredientesComponent } from '../ingredientes/ingredientes';
+import { concat, finalize, of, switchMap, tap, toArray, Observable } from 'rxjs';
+import { IngredientesService } from '../../services/ingredientes';
+import { Ingredientes } from '../../interfaces/ingredientes';
 import { LanchesService } from '../../services/lanches';
 import { Lanches, NovoLanche } from '../../interfaces/lanches';
 
@@ -11,7 +12,7 @@ registerLocaleData(localePt, 'pt-BR');
 
 @Component({
   selector: 'app-lanches',
-  imports: [ReactiveFormsModule, CurrencyPipe, IngredientesComponent],
+  imports: [ReactiveFormsModule, CurrencyPipe],
   templateUrl: './lanches.html',
   styleUrl: './lanches.scss',
 })
@@ -27,12 +28,18 @@ export class LanchesComponent implements OnInit {
   lancheEditando: number | null = null;
   lancheExcluir: Lanches | null = null;
   mensagem = '';
+  ingredientes: { id?: number; texto: string }[] = [];
+  ingredientesOriginais: Ingredientes[] = [];
+  carregandoIngredientes = false;
+  erroIngredientes = false;
+  lancheSalvoId: number | null = null;
 
   @ViewChild('modalProdutos') modalProdutos!: ElementRef<HTMLDialogElement>;
   @ViewChild('modalExcluir') modalExcluir!: ElementRef<HTMLDialogElement>;
 
   constructor(
     private lanchesService: LanchesService,
+    private ingredientesService: IngredientesService,
     private fb: FormBuilder,
     private cdr: ChangeDetectorRef,
   ) {
@@ -64,6 +71,10 @@ export class LanchesComponent implements OnInit {
 
   abrirModalProdutos(lanche?: Lanches): void {
     this.lancheEditando = lanche?.id ?? null;
+    this.lancheSalvoId = null;
+    this.ingredientes = [{ texto: '' }];
+    this.ingredientesOriginais = [];
+    this.erroIngredientes = false;
     this.erroSalvar = false;
     this.formLanche.reset(lanche ? {
       nome: lanche.nome,
@@ -71,6 +82,30 @@ export class LanchesComponent implements OnInit {
       precoCusto: lanche.precoCusto,
     } : { nome: '', precoVenda: null, precoCusto: null });
     this.modalProdutos.nativeElement.showModal();
+    if (lanche) this.carregarIngredientes(lanche.id);
+  }
+
+  carregarIngredientes(id: number): void {
+    this.carregandoIngredientes = true;
+    this.erroIngredientes = false;
+    this.ingredientesService.getIngredientes(id).pipe(finalize(() => {
+      this.carregandoIngredientes = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: (dados) => {
+        this.ingredientesOriginais = dados;
+        this.ingredientes = dados.length ? dados.map((i) => ({ id: i.id, texto: i.ingredientes })) : [{ texto: '' }];
+      },
+      error: () => (this.erroIngredientes = true),
+    });
+  }
+
+  adicionarCampoIngrediente(): void {
+    this.ingredientes.push({ texto: '' });
+  }
+
+  removerCampoIngrediente(indice: number): void {
+    this.ingredientes.splice(indice, 1);
   }
 
   fecharModalProdutos(): void {
@@ -91,11 +126,11 @@ export class LanchesComponent implements OnInit {
   }
 
   salvarProduto(): void {
-    if (this.formLanche.invalid || this.salvando) return;
+    if (this.formLanche.invalid || this.salvando || this.carregandoIngredientes || this.erroIngredientes) return;
 
     const valores: NovoLanche = this.formLanche.value;
     const lanche = { ...valores, nome: valores.nome.trim() };
-    const id = this.lancheEditando;
+    const id = this.lancheSalvoId ?? this.lancheEditando;
     this.salvando = true;
     this.erroSalvar = false;
     this.mensagem = '';
@@ -105,6 +140,27 @@ export class LanchesComponent implements OnInit {
       : this.lanchesService.editarLanche(id, lanche);
 
     requisicao.pipe(
+      switchMap((salvo) => {
+        this.lancheSalvoId = salvo.id;
+        const operacoes: Observable<unknown>[] = [];
+        this.ingredientes.forEach((item) => {
+          const texto = item.texto.trim();
+          if (!texto) return;
+          const dados = { lanche: { id: salvo.id }, ingredientes: texto };
+          if (item.id !== undefined) {
+            operacoes.push(this.ingredientesService.editarIngrediente(item.id, dados));
+          } else {
+            operacoes.push(this.ingredientesService.cadastrarIngrediente(dados).pipe(
+              tap((criado) => { item.id = criado.id; }),
+            ));
+          }
+        });
+        this.ingredientesOriginais.filter((original) => !this.ingredientes.some((i) => i.id === original.id))
+          .forEach((original) => operacoes.push(this.ingredientesService.deletarIngrediente(original.id).pipe(
+            tap(() => { this.ingredientesOriginais = this.ingredientesOriginais.filter((i) => i.id !== original.id); }),
+          )));
+        return operacoes.length ? concat(...operacoes).pipe(toArray()) : of([]);
+      }),
       finalize(() => {
         this.salvando = false;
         this.cdr.markForCheck();
@@ -115,7 +171,7 @@ export class LanchesComponent implements OnInit {
         this.modalProdutos.nativeElement.close();
         this.carregarLanches();
       },
-      error: () => (this.erroSalvar = true),
+      error: () => { this.erroSalvar = true; this.carregarLanches(); },
     });
   }
 
