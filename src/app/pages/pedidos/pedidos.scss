@@ -48,3 +48,15 @@ dialog {
 }
 
 .acoes { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+.titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.acoes { gap: 8px; flex-wrap: wrap; }
+.principal { background: #2d2d2d; color: #fff; border-color: #2d2d2d; }
+form { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+input, select {
+  font: inherit;
+  padding: 9px 10px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  width: 100%;
+}

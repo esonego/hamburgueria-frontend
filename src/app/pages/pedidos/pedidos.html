@@ -1,5 +1,8 @@
 <section class="pagina">
-  <h2>Pedidos</h2>
+  <div class="titulo">
+    <h2>Pedidos</h2>
+    <button type="button" class="principal" (click)="abrirCadastro()">Novo pedido</button>
+  </div>
   @if (carregando) {
     <p role="status">Carregando pedidos...</p>
   } @else if (erroLista) {
@@ -17,7 +20,10 @@
               <td>{{ pedido.id }}</td>
               <td>{{ pedido.cliente.nome }} {{ pedido.cliente.sobrenome }}</td>
               <td>{{ pedido.dataPedido | date:'dd/MM/yyyy HH:mm' }}</td>
-              <td><button type="button" (click)="abrirResumo(pedido.id)">Ver resumo</button></td>
+              <td class="acoes">
+                <button type="button" (click)="abrirResumo(pedido.id)">Ver resumo</button>
+                <button type="button" (click)="abrirCadastro(pedido.id)">Adicionar item</button>
+              </td>
             </tr>
           }
         </tbody>
@@ -48,5 +54,46 @@
       <p>Total atual {{ resumo.totalAtual === null ? 'Indisponível' : (resumo.totalAtual | currency:'BRL':'symbol':'1.2-2':'pt-BR') }}</p>
     }
     <div class="acoes"><button type="button" (click)="fecharResumo()">Fechar</button></div>
+  </div>
+</dialog>
+
+<dialog #modalCadastro (cancel)="operando && $event.preventDefault()" aria-labelledby="titulo-cadastro">
+  <div class="conteudo">
+    <h3 id="titulo-cadastro">{{ pedidoAtual === null ? 'Novo pedido' : 'Itens do pedido #' + pedidoAtual }}</h3>
+    @if (pedidoAtual === null) {
+      <form [formGroup]="formPedido" (ngSubmit)="criarPedido()">
+        <label for="cliente-id">ID do cliente existente</label>
+        <input id="cliente-id" type="number" min="1" step="1" formControlName="clienteId" />
+        <button class="principal" type="submit" [disabled]="formPedido.invalid || operando">Criar pedido</button>
+      </form>
+    } @else if (carregandoProdutos) {
+      <p role="status">Carregando produtos...</p>
+    } @else if (erroProdutos) {
+      <p role="alert">Não foi possível carregar os produtos.</p>
+      <button type="button" (click)="carregarProdutos()">Tentar novamente</button>
+    } @else if (lanches.length === 0 || bebidas.length === 0) {
+      <p>É necessário ter lanches e bebidas cadastrados para adicionar itens.</p>
+    } @else {
+      <form [formGroup]="formItem" (ngSubmit)="adicionarItem()">
+        <label for="lanche-id">Lanche</label>
+        <select id="lanche-id" formControlName="lancheId">
+          <option [ngValue]="null">Selecione um lanche</option>
+          @for (lanche of lanches; track lanche.id) {
+            <option [ngValue]="lanche.id">{{ lanche.nome }} — {{ lanche.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</option>
+          }
+        </select>
+        <label for="bebida-id">Bebida</label>
+        <select id="bebida-id" formControlName="bebidaId">
+          <option [ngValue]="null">Selecione uma bebida</option>
+          @for (bebida of bebidas; track bebida.id) {
+            <option [ngValue]="bebida.id">{{ bebida.nome }} — {{ bebida.precoVenda | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</option>
+          }
+        </select>
+        <button class="principal" type="submit" [disabled]="formItem.invalid || operando">Adicionar item</button>
+      </form>
+    }
+    @if (mensagem) { <p role="status">{{ mensagem }}</p> }
+    @if (erroOperacao) { <p role="alert">Não foi possível concluir a operação. Confira os dados e tente novamente.</p> }
+    <div class="acoes"><button type="button" [disabled]="operando" (click)="fecharCadastro()">Fechar</button></div>
   </div>
 </dialog>
