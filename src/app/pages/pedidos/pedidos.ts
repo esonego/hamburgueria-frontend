@@ -285,7 +285,7 @@ export class PedidosComponent implements OnInit {
         next: sucesso,
         error: (erro: { status: number }) => {
           if (erro.status === 0 || erro.status >= 500) this.resultadoIncerto = true;
-          this.erroOperacao = erro.status === 409 ? 'O pedido foi alterado ou finalizado. Atualize a consulta.'
+          this.erroOperacao = erro.status === 409 ? 'Conflito nos dados do pedido. Confira os dados e o estado do pedido.'
             : erro.status === 404 ? 'Pedido ou produto não encontrado.'
             : erro.status === 400 ? 'Confira os dados informados.'
             : 'Falha de comunicação. Confira o pedido no servidor antes de tentar novamente.';

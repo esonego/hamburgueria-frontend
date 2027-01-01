@@ -101,4 +101,20 @@ describe('Pedidos', () => {
     confirmar.mockRestore();
     http.verify();
   });
+
+  it('informa conflito da API ao salvar um pedido', async () => {
+    const { component, http } = await preparar();
+    component.abrirCadastro();
+    http.expectOne(url + '/lanches').flush([{ id: 4, nome: 'Lanche' }]);
+    http.expectOne(url + '/bebidas').flush([]);
+    component.formItem.patchValue({ produtoId: 4 });
+    const adicionais = http.expectOne((req) => req.url === url + '/adicionais');
+    adicionais.flush([]);
+    component.adicionarItem();
+    component.salvarPedido();
+    http.expectOne({ method: 'POST', url: url + '/pedidos' })
+      .flush(null, { status: 409, statusText: 'Conflito' });
+    expect(component.erroOperacao).toContain('Conflito nos dados do pedido');
+    http.verify();
+  });
 });
