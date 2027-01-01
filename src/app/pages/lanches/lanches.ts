@@ -40,6 +40,8 @@ export class LanchesComponent implements OnInit {
   carregandoIngredientes = false;
   erroIngredientes = false;
   lancheSalvoId: number | null = null;
+  resultadoIncerto = false;
+  private consultaIngredientes = 0;
 
   @ViewChild('modalProdutos') modalProdutos!: ElementRef<HTMLDialogElement>;
   @ViewChild('modalExcluir') modalExcluir!: ElementRef<HTMLDialogElement>;
@@ -70,6 +72,10 @@ export class LanchesComponent implements OnInit {
     ];
   }
 
+  get ingredientesVazios(): boolean {
+    return this.tipoProduto === 'lanche' && this.ingredientes.some((i) => i.id !== undefined && !i.texto.trim());
+  }
+
   carregarBebidas(): void {
     this.carregandoBebidas = true;
     this.erroBebidas = false;
@@ -83,6 +89,7 @@ export class LanchesComponent implements OnInit {
   }
 
   mudarTipo(tipo: 'lanche' | 'bebida'): void {
+    if (this.lancheSalvoId !== null || this.salvando) return;
     this.tipoProduto = tipo;
     this.ingredientes = [{ texto: '' }];
   }
@@ -103,6 +110,9 @@ export class LanchesComponent implements OnInit {
   }
 
   abrirModalProdutos(lanche?: Lanches): void {
+    this.consultaIngredientes++;
+    this.carregandoIngredientes = false;
+    this.resultadoIncerto = false;
     this.tipoProduto = 'lanche';
     this.lancheEditando = lanche?.id ?? null;
     this.lancheSalvoId = null;
@@ -120,6 +130,8 @@ export class LanchesComponent implements OnInit {
   }
 
   abrirModalBebida(bebida: Bebidas): void {
+    this.consultaIngredientes++;
+    this.resultadoIncerto = false;
     this.tipoProduto = 'bebida';
     this.lancheEditando = bebida.id;
     this.lancheSalvoId = null;
@@ -131,17 +143,20 @@ export class LanchesComponent implements OnInit {
   }
 
   carregarIngredientes(id: number): void {
+    const consulta = ++this.consultaIngredientes;
     this.carregandoIngredientes = true;
     this.erroIngredientes = false;
     this.ingredientesService.getIngredientes(id).pipe(finalize(() => {
+      if (consulta !== this.consultaIngredientes) return;
       this.carregandoIngredientes = false;
       this.cdr.markForCheck();
     })).subscribe({
       next: (dados) => {
+        if (consulta !== this.consultaIngredientes) return;
         this.ingredientesOriginais = dados;
         this.ingredientes = dados.length ? dados.map((i) => ({ id: i.id, texto: i.ingredientes })) : [{ texto: '' }];
       },
-      error: () => (this.erroIngredientes = true),
+      error: () => { if (consulta === this.consultaIngredientes) this.erroIngredientes = true; },
     });
   }
 
@@ -165,13 +180,18 @@ export class LanchesComponent implements OnInit {
   }
 
   limparModal(): void {
+    this.consultaIngredientes++;
+    this.carregandoIngredientes = false;
+    this.lancheSalvoId = null;
+    this.resultadoIncerto = false;
     this.formLanche.reset();
     this.lancheEditando = null;
     this.erroSalvar = false;
   }
 
   salvarProduto(): void {
-    if (this.formLanche.invalid || this.salvando || this.carregandoIngredientes || this.erroIngredientes) return;
+    if (this.formLanche.invalid || this.salvando || this.carregandoIngredientes || this.erroIngredientes || this.resultadoIncerto) return;
+    if (this.ingredientesVazios) return;
 
     const valores: NovoLanche = this.formLanche.value;
     const lanche = { ...valores, nome: valores.nome.trim() };
@@ -198,10 +218,20 @@ export class LanchesComponent implements OnInit {
           if (!texto) return;
           const dados = { lanche: { id: salvo.id }, ingredientes: texto };
           if (item.id !== undefined) {
-            operacoes.push(this.ingredientesService.editarIngrediente(item.id, dados));
+            const original = this.ingredientesOriginais.find((i) => i.id === item.id);
+            if (original?.ingredientes !== texto) {
+              operacoes.push(this.ingredientesService.editarIngrediente(item.id, dados).pipe(
+                tap((atualizado) => {
+                  this.ingredientesOriginais = this.ingredientesOriginais.map((i) => i.id === atualizado.id ? atualizado : i);
+                }),
+              ));
+            }
           } else {
             operacoes.push(this.ingredientesService.cadastrarIngrediente(dados).pipe(
-              tap((criado) => { item.id = criado.id; }),
+              tap((criado) => {
+                item.id = criado.id;
+                this.ingredientesOriginais.push(criado);
+              }),
             ));
           }
         });
@@ -217,11 +247,15 @@ export class LanchesComponent implements OnInit {
       }),
     ).subscribe({
       next: () => {
-        this.mensagem = id === null ? 'Lanche cadastrado com sucesso.' : 'Lanche atualizado com sucesso.';
+        this.mensagem = this.lancheEditando === null ? 'Lanche cadastrado com sucesso.' : 'Lanche atualizado com sucesso.';
         this.modalProdutos.nativeElement.close();
         this.carregarLanches();
       },
-      error: () => { this.erroSalvar = true; this.carregarLanches(); },
+      error: (erro: { status: number }) => {
+        this.erroSalvar = true;
+        this.resultadoIncerto = erro.status === 0 || erro.status >= 500;
+        this.carregarLanches();
+      },
     });
   }
 
@@ -237,7 +271,11 @@ export class LanchesComponent implements OnInit {
         this.modalProdutos.nativeElement.close();
         this.carregarBebidas();
       },
-      error: () => (this.erroSalvar = true),
+      error: (erro: { status: number }) => {
+        this.erroSalvar = true;
+        this.resultadoIncerto = erro.status === 0 || erro.status >= 500;
+        this.carregarBebidas();
+      },
     });
   }
 

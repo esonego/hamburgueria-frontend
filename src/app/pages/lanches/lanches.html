@@ -79,7 +79,8 @@
     <form [formGroup]="formLanche" (ngSubmit)="salvarProduto()">
       @if (lancheEditando === null) {
         <label for="tipo">Tipo de produto</label>
-        <select #tipo id="tipo" [value]="tipoProduto" (change)="mudarTipo(tipo.value === 'bebida' ? 'bebida' : 'lanche')">
+        <select #tipo id="tipo" [value]="tipoProduto" [disabled]="lancheSalvoId !== null || salvando"
+                (change)="mudarTipo(tipo.value === 'bebida' ? 'bebida' : 'lanche')">
           <option value="lanche">Lanche</option>
           <option value="bebida">Bebida</option>
         </select>
@@ -113,13 +114,18 @@
         </fieldset>
       }
 
-      @if (erroSalvar) {
+      @if (resultadoIncerto) {
+        <p class="erro" role="alert">Não foi possível confirmar a operação. Feche o modal e confira o produto na lista antes de tentar novamente.</p>
+      } @else if (erroSalvar) {
         <p class="erro" role="alert">Não foi possível salvar o produto. Tente novamente.</p>
+      }
+      @if (ingredientesVazios) {
+        <p class="erro" role="alert">Preencha os ingredientes existentes ou remova o campo.</p>
       }
 
       <div class="acoes-modal">
         <button type="button" [disabled]="salvando" (click)="fecharModalProdutos()">Fechar</button>
-        <button class="botao-principal" type="submit" [disabled]="formLanche.invalid || salvando || carregandoIngredientes || erroIngredientes">
+        <button class="botao-principal" type="submit" [disabled]="formLanche.invalid || salvando || carregandoIngredientes || erroIngredientes || ingredientesVazios || resultadoIncerto">
           {{ salvando ? 'Salvando...' : (lancheEditando === null ? 'Cadastrar produto' : 'Salvar alterações') }}
         </button>
       </div>

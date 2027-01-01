@@ -150,6 +150,42 @@ describe('Lanches', () => {
     http.expectOne(url).flush([lanche]);
   });
 
+  it('não duplica o lanche ou os ingredientes já salvos ao tentar novamente', () => {
+    http.expectOne(url).flush([]);
+    prepararDialogo('dialog[aria-labelledby="titulo-modal"]');
+    component.abrirModalProdutos();
+    component.formLanche.setValue({ nome: lanche.nome, precoVenda: 20, precoCusto: 10 });
+    component.ingredientes = [{ texto: 'pão' }, { texto: 'carne' }];
+    component.salvarProduto();
+    http.expectOne({ method: 'POST', url }).flush(lanche);
+    const ingredientesUrl = 'http://localhost:8080/ingredientes';
+    http.expectOne({ method: 'POST', url: ingredientesUrl }).flush({ id: 2, ingredientes: 'pão', lanche });
+    http.expectOne({ method: 'POST', url: ingredientesUrl }).flush(null, { status: 400, statusText: 'Erro' });
+    http.expectOne(url).flush([lanche]);
+    expect(component.lancheSalvoId).toBe(lanche.id);
+    expect(component.resultadoIncerto).toBe(false);
+    component.salvarProduto();
+    http.expectOne({ method: 'PUT', url: url + '/1' }).flush(lanche);
+    const restante = http.expectOne({ method: 'POST', url: ingredientesUrl });
+    expect(restante.request.body.ingredientes).toBe('carne');
+    restante.flush({ id: 3, ingredientes: 'carne', lanche });
+    http.expectOne(url).flush([lanche]);
+    expect(component.mensagem).toContain('cadastrado');
+  });
+
+  it('bloqueia nova tentativa quando o resultado da gravação é incerto', () => {
+    http.expectOne(url).flush([]);
+    prepararDialogo('dialog[aria-labelledby="titulo-modal"]');
+    component.abrirModalProdutos();
+    component.formLanche.setValue({ nome: lanche.nome, precoVenda: 20, precoCusto: 10 });
+    component.salvarProduto();
+    http.expectOne({ method: 'POST', url }).flush(null, { status: 500, statusText: 'Erro' });
+    http.expectOne(url).flush([lanche]);
+    expect(component.resultadoIncerto).toBe(true);
+    component.salvarProduto();
+    http.expectNone({ method: 'POST', url });
+  });
+
   it('preenche o modal, envia PUT e recarrega a lista após editar', () => {
     http.expectOne(url).flush([lanche]);
     fixture.detectChanges();
