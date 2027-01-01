@@ -8,11 +8,11 @@ Frontend para o sistema de uma hamburgueria, desenvolvido em Angular e TypeScrip
 
 ## Funcionalidades
 
-- Consultar os lanches cadastrados no cardápio.
-- Cadastrar, editar e excluir lanches pela página de produtos.
-- Comunicar com a API através dos services do Angular.
-
-Os services de bebidas, ingredientes, clientes, pedidos e itens de pedidos também estão disponíveis na camada de integração.
+- Consultar, cadastrar, editar e excluir lanches e bebidas na página de produtos.
+- Informar os ingredientes no cadastro e na edição de lanches.
+- Cadastrar, editar e excluir adicionais para todos os lanches ou para um lanche específico.
+- Cadastrar e editar pedidos com lanches, bebidas e adicionais.
+- Consultar o resumo, finalizar e excluir pedidos em andamento.
 
 ## Como executar
 
@@ -40,7 +40,13 @@ Os services de bebidas, ingredientes, clientes, pedidos e itens de pedidos tamb�
    npm start
    ```
 
-Acesse http://localhost:4200 no navegador. Para carregar e cadastrar os lanches, a [Hamburgueria API](https://github.com/esonego/hamburgueria-backend) deve estar disponível em http://localhost:8080.
+Acesse http://localhost:4200 no navegador. Para consultar e cadastrar os dados, a [Hamburgueria API](https://github.com/esonego/hamburgueria-backend) deve estar disponível em http://localhost:8080.
+
+Para executar os testes
+
+```bash
+npm test -- --watch=false
+```
 
 ## Estrutura do projeto
 
