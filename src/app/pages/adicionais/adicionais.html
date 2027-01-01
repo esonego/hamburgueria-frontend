@@ -1,0 +1,79 @@
+<section class="pagina" aria-labelledby="titulo-adicionais">
+  <div class="titulo">
+    <h2 id="titulo-adicionais">Adicionais</h2>
+    <button type="button" class="principal" (click)="abrirCadastro()">Adicionar adicional</button>
+  </div>
+  @if (mensagem) { <p role="status">{{ mensagem }}</p> }
+  @if (carregando) {
+    <p role="status">Carregando adicionais...</p>
+  } @else if (erroLista) {
+    <p role="alert">Não foi possível carregar os adicionais.</p>
+    <button type="button" (click)="carregarAdicionais()">Tentar novamente</button>
+  } @else if (!adicionais.length) {
+    <p>Nenhum adicional cadastrado.</p>
+  } @else {
+    <div class="tabela">
+      <table>
+        <thead><tr><th scope="col">Nome</th><th scope="col">Preço</th><th scope="col">Disponível para</th><th scope="col">Ações</th></tr></thead>
+        <tbody>
+          @for (adicional of adicionais; track adicional.id) {
+            <tr>
+              <td>{{ adicional.nome }}</td>
+              <td>{{ adicional.preco | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
+              <td>{{ adicional.lanche?.nome ?? 'Todos os lanches' }}</td>
+              <td><div class="acoes">
+                <button type="button" [attr.aria-label]="'Editar ' + adicional.nome" (click)="abrirCadastro(adicional)">Editar</button>
+                <button type="button" [attr.aria-label]="'Excluir ' + adicional.nome" (click)="abrirExcluir(adicional)">Excluir</button>
+              </div></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<dialog #modalCadastro (cancel)="salvando && $event.preventDefault()" aria-labelledby="titulo-cadastro">
+  <div class="conteudo">
+    <h3 id="titulo-cadastro">{{ editando === null ? 'Novo adicional' : 'Editar adicional' }}</h3>
+    <form [formGroup]="formAdicional" (ngSubmit)="salvar()">
+      <label for="nome">Nome</label>
+      <input id="nome" formControlName="nome" />
+      <label for="preco">Preço</label>
+      <input id="preco" type="number" min="0" step="0.01" formControlName="preco" />
+      <label for="lanche">Lanche</label>
+      @if (carregandoLanches) {
+        <p role="status">Carregando lanches...</p>
+      } @else if (erroLanches) {
+        <p role="alert">Não foi possível carregar os lanches.</p>
+        <button type="button" (click)="carregarLanches()">Tentar novamente</button>
+      } @else {
+        <select id="lanche" formControlName="lancheId">
+          <option [ngValue]="null">Todos os lanches</option>
+          @for (lanche of lanches; track lanche.id) {
+            <option [ngValue]="lanche.id">{{ lanche.nome }}</option>
+          }
+        </select>
+      }
+      @if (erroSalvar) { <p role="alert">Não foi possível salvar o adicional.</p> }
+      <div class="acoes">
+        <button type="button" [disabled]="salvando" (click)="fecharCadastro()">Cancelar</button>
+        <button type="submit" class="principal" [disabled]="formAdicional.invalid || salvando || carregandoLanches || erroLanches">
+          {{ salvando ? 'Salvando...' : 'Salvar' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<dialog #modalExcluir (cancel)="excluindo && $event.preventDefault()" aria-labelledby="titulo-excluir">
+  <div class="conteudo">
+    <h3 id="titulo-excluir">Excluir adicional</h3>
+    <p>Deseja excluir {{ excluirSelecionado?.nome }}?</p>
+    @if (erroExcluir) { <p role="alert">Não foi possível excluir o adicional.</p> }
+    <div class="acoes">
+      <button type="button" [disabled]="excluindo" (click)="fecharExcluir()">Cancelar</button>
+      <button type="button" class="principal" [disabled]="excluindo" (click)="excluir()">Confirmar exclusão</button>
+    </div>
+  </div>
+</dialog>

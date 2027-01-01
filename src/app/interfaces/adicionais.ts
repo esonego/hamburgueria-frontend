@@ -6,3 +6,9 @@ export interface Adicionais {
   preco: number;
   lanche: Pick<Lanches, 'id' | 'nome' | 'precoVenda' | 'precoCusto'> | null;
 }
+
+export interface AdicionalRequest {
+  nome: string;
+  preco: number;
+  lanche: Pick<Lanches, 'id'> | null;
+}
